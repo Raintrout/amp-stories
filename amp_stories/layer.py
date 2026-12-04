@@ -18,6 +18,7 @@ from amp_stories.elements import (
     AmpList,
     AmpVideo,
     DivElement,
+    RawHtml,
     Story360,
     StoryPanningMedia,
     TextElement,
@@ -45,6 +46,7 @@ LayerChild = (
     | InteractiveQuiz
     | InteractiveSlider
     | InteractiveResults
+    | RawHtml
     | str
 )
 
@@ -83,8 +85,11 @@ class Layer:
             validate_literal(self.anchor, "Layer.anchor", Anchor)
         if self.position is not None:
             validate_literal(self.position, "Layer.position", Literal["absolute"])
-        if self.template == "fill" and len(self.children) > 1:
-            warn_fill_layer_multiple_children(len(self.children))
+        if self.template == "fill":
+            # Raw markup overlays the background; it isn't a background element itself.
+            backgrounds = [c for c in self.children if not isinstance(c, RawHtml)]
+            if len(backgrounds) > 1:
+                warn_fill_layer_multiple_children(len(backgrounds))
 
     def to_node(self) -> HtmlNode:
         attrs: dict[str, str | bool | None] = {

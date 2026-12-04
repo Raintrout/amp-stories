@@ -328,6 +328,7 @@ class Story:
             AmpAudio,
             AmpList,
             AmpVideo,
+            RawHtml,
             Story360,
             StoryPanningMedia,
         )
@@ -396,6 +397,10 @@ class Story:
                         and "amp-story-interactive" not in scripts
                     ):
                         scripts.append("amp-story-interactive")
+                    if isinstance(child, RawHtml):
+                        for name in child.scripts:
+                            if name not in scripts:
+                                scripts.append(name)
 
         return scripts
 

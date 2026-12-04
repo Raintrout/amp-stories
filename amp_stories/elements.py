@@ -11,7 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Literal, Union, get_args
 
-from amp_stories._html import HtmlNode, NodeChild
+from amp_stories._html import HtmlNode, NodeChild, RawHtmlNode
 from amp_stories._types import AnimateIn, ImageLayout
 from amp_stories._validation import (
     ValidationError,
@@ -485,3 +485,46 @@ class AmpList:
             )
             children.append(template_node)
         return HtmlNode("amp-list", attrs, children=children)
+
+
+@dataclass
+class RawHtml:
+    """Verbatim HTML placed inside a layer, for markup the library doesn't model.
+
+    Use it for custom slide layouts, inline SVG charts, or any AMP-valid markup
+    you generate yourself. ``content`` is rendered exactly as given (no escaping),
+    so only pass trusted HTML.
+
+    Because the library can't see inside raw markup, list the AMP extensions it
+    uses in *scripts*. :meth:`Story.render` then adds their ``<script>`` tags,
+    just as it does for the library's own elements::
+
+        RawHtml(
+            '<div class="chart">...</div><amp-video src="clip.mp4" ...></amp-video>',
+            scripts=["amp-video"],
+        )
+
+    In a ``'fill'`` layer, a ``RawHtml`` child doesn't count as a background
+    element, so it can sit on top of an ``AmpImg`` or ``AmpVideo``.
+
+    Args:
+        content: The HTML to insert.
+        scripts: AMP extension names the markup needs (e.g. ``'amp-video'``).
+    """
+
+    content: str
+    scripts: list[str] = field(default_factory=list)
+
+    def __post_init__(self) -> None:
+        from amp_stories.story import _EXTENSION_SCRIPTS  # noqa: PLC0415
+
+        unknown = [name for name in self.scripts if name not in _EXTENSION_SCRIPTS]
+        if unknown:
+            raise ValidationError(
+                f"RawHtml.scripts has unknown AMP extensions {unknown}. "
+                f"Known: {sorted(_EXTENSION_SCRIPTS)}"
+            )
+
+    def to_node(self) -> RawHtmlNode:
+        return RawHtmlNode(self.content)
+
