@@ -143,14 +143,6 @@ def warn_fill_layer_multiple_children(count: int) -> None:
     )
 
 
-def warn_relative_url(field: str, src: str) -> None:
-    """Warn when an element src looks like a relative URL."""
-    warn(
-        f"{field} src={src!r} appears to be a relative URL. "
-        "AMP Stories require absolute URLs (starting with http://, https://, or /)."
-    )
-
-
 def warn_landscape_no_poster() -> None:
     """Warn when supports_landscape=True but no poster_landscape_src is set."""
     warn(

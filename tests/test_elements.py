@@ -92,9 +92,11 @@ class TestAmpImg:
         img = AmpImg("img.jpg")
         assert img.to_node().attrs["alt"] == ""
 
-    def test_relative_path_warns(self) -> None:
-        with pytest.warns(AmpStoriesWarning, match="relative URL"):
-            AmpImg("relative/path.jpg", alt="")
+    def test_relative_path_is_accepted_silently(self) -> None:
+        # Relative URLs are valid AMP; self-contained story folders rely on them.
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            AmpImg("assets/path.jpg", alt="")
 
     def test_https_url_no_relative_warning(self) -> None:
         with warnings.catch_warnings():
@@ -197,9 +199,10 @@ class TestAmpVideo:
         video = AmpVideo("v.mp4", animate_in="zoom-in")
         assert video.to_node().attrs["animate-in"] == "zoom-in"
 
-    def test_relative_src_warns(self) -> None:
-        with pytest.warns(AmpStoriesWarning, match="relative URL"):
-            AmpVideo("relative/video.mp4")
+    def test_relative_src_is_accepted_silently(self) -> None:
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            AmpVideo("assets/video.mp4")
 
     def test_https_src_no_relative_warning(self) -> None:
         with warnings.catch_warnings():
@@ -235,9 +238,10 @@ class TestAmpAudio:
         audio = AmpAudio("audio.mp3")
         assert audio.to_node().attrs["autoplay"] is True
 
-    def test_relative_src_warns(self) -> None:
-        with pytest.warns(AmpStoriesWarning, match="relative URL"):
-            AmpAudio("relative/audio.mp3")
+    def test_relative_src_is_accepted_silently(self) -> None:
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            AmpAudio("assets/audio.mp3")
 
     def test_https_src_no_relative_warning(self) -> None:
         with warnings.catch_warnings():
