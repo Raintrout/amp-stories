@@ -4,16 +4,8 @@ requires-python = ">=3.12"
 
 [[package]]
 name = "amp-stories"
-version = "0.1.0"
+version = "0.2.0"
 source = { editable = "." }
-
-[package.optional-dependencies]
-dev = [
-    { name = "pytest" },
-    { name = "pytest-cov" },
-    { name = "ruff" },
-    { name = "ty" },
-]
 
 [package.dev-dependencies]
 dev = [
@@ -24,13 +16,6 @@ dev = [
 ]
 
 [package.metadata]
-requires-dist = [
-    { name = "pytest", marker = "extra == 'dev'", specifier = ">=8.0" },
-    { name = "pytest-cov", marker = "extra == 'dev'", specifier = ">=5.0" },
-    { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.9" },
-    { name = "ty", marker = "extra == 'dev'", specifier = ">=0.0.1a14" },
-]
-provides-extras = ["dev"]
 
 [package.metadata.requires-dev]
 dev = [
