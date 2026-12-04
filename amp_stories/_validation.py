@@ -13,6 +13,8 @@ import re
 import warnings
 from typing import Any, get_args
 
+from amp_stories._types import IMAGE_ONLY_ANIMATIONS
+
 _DURATION_RE = re.compile(r"^\d+(\.\d+)?(ms|s)$")
 _HTML_ID_RE = re.compile(r"^[a-zA-Z][a-zA-Z0-9_\-:.]*$")
 _ASPECT_RATIO_RE = re.compile(r"^\d+:\d+$")
@@ -116,6 +118,18 @@ def warn_text_too_long(tag: str, length: int) -> None:
     warn(
         f"<{tag}> text is {length} characters, which exceeds the AMP Stories "
         f"recommendation of {TEXT_LENGTH_WARN_THRESHOLD}. Consider breaking it across pages."
+    )
+
+
+def warn_if_image_animation(element: str, effect: str | None) -> None:
+    """Warn when a Ken Burns preset (zoom-*/pan-*) is used on a non-image element."""
+    if effect not in IMAGE_ONLY_ANIMATIONS:
+        return
+    warn(
+        f"{element} uses animate_in={effect!r}, a Ken Burns preset meant for images. "
+        "It doesn't end at the element's natural size or position, so text stays "
+        "scaled or shifted. Use an entrance preset such as 'fade-in', 'fly-in-bottom' "
+        "or 'drop' instead."
     )
 
 

@@ -17,6 +17,7 @@ from amp_stories._validation import (
     ValidationError,
     validate_duration,
     validate_nonempty,
+    warn_if_image_animation,
     warn_missing_alt,
     warn_relative_url,
     warn_text_too_long,
@@ -365,6 +366,7 @@ class TextElement:
             self.animate_in_delay,
             self.animate_in_after,
         )
+        warn_if_image_animation(f"<{self.tag}>", self.animate_in)
 
     def to_node(self) -> HtmlNode:
         attrs: dict[str, str | bool | None] = {
@@ -416,6 +418,7 @@ class DivElement:
             self.animate_in_delay,
             self.animate_in_after,
         )
+        warn_if_image_animation("DivElement", self.animate_in)
 
     def to_node(self) -> HtmlNode:
         attrs: dict[str, str | bool | None] = {
