@@ -12,12 +12,12 @@ from dataclasses import dataclass, field
 from typing import Literal, Union, get_args
 
 from amp_stories._html import HtmlNode, NodeChild
-from amp_stories._types import IMAGE_ONLY_ANIMATIONS, AnimateIn, ImageLayout
+from amp_stories._types import AnimateIn, ImageLayout
 from amp_stories._validation import (
     ValidationError,
     validate_duration,
     validate_nonempty,
-    warn_image_animation_on_text,
+    warn_if_image_animation,
     warn_missing_alt,
     warn_relative_url,
     warn_text_too_long,
@@ -366,8 +366,7 @@ class TextElement:
             self.animate_in_delay,
             self.animate_in_after,
         )
-        if self.animate_in in IMAGE_ONLY_ANIMATIONS:
-            warn_image_animation_on_text(f"<{self.tag}>", self.animate_in)
+        warn_if_image_animation(f"<{self.tag}>", self.animate_in)
 
     def to_node(self) -> HtmlNode:
         attrs: dict[str, str | bool | None] = {
@@ -419,8 +418,7 @@ class DivElement:
             self.animate_in_delay,
             self.animate_in_after,
         )
-        if self.animate_in in IMAGE_ONLY_ANIMATIONS:
-            warn_image_animation_on_text("DivElement", self.animate_in)
+        warn_if_image_animation("DivElement", self.animate_in)
 
     def to_node(self) -> HtmlNode:
         attrs: dict[str, str | bool | None] = {

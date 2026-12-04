@@ -13,6 +13,8 @@ import re
 import warnings
 from typing import Any, get_args
 
+from amp_stories._types import IMAGE_ONLY_ANIMATIONS
+
 _DURATION_RE = re.compile(r"^\d+(\.\d+)?(ms|s)$")
 _HTML_ID_RE = re.compile(r"^[a-zA-Z][a-zA-Z0-9_\-:.]*$")
 _ASPECT_RATIO_RE = re.compile(r"^\d+:\d+$")
@@ -119,6 +121,18 @@ def warn_text_too_long(tag: str, length: int) -> None:
     )
 
 
+def warn_if_image_animation(element: str, effect: str | None) -> None:
+    """Warn when a Ken Burns preset (zoom-*/pan-*) is used on a non-image element."""
+    if effect not in IMAGE_ONLY_ANIMATIONS:
+        return
+    warn(
+        f"{element} uses animate_in={effect!r}, a Ken Burns preset meant for images. "
+        "It doesn't end at the element's natural size or position, so text stays "
+        "scaled or shifted. Use an entrance preset such as 'fade-in', 'fly-in-bottom' "
+        "or 'drop' instead."
+    )
+
+
 def warn_page_count_low(count: int) -> None:
     """Warn when a story has fewer than 4 pages (AMP recommendation)."""
     warn(
@@ -148,16 +162,6 @@ def warn_relative_url(field: str, src: str) -> None:
     warn(
         f"{field} src={src!r} appears to be a relative URL. "
         "AMP Stories require absolute URLs (starting with http://, https://, or /)."
-    )
-
-
-def warn_image_animation_on_text(element: str, effect: str) -> None:
-    """Warn when a Ken Burns preset (zoom-*/pan-*) is used on a non-image element."""
-    warn(
-        f"{element} uses animate_in={effect!r}, a Ken Burns preset meant for images. "
-        "It doesn't end at the element's natural size or position, so text stays "
-        "scaled or shifted. Use an entrance preset such as 'fade-in', 'fly-in-bottom' "
-        "or 'drop' instead."
     )
 
 
