@@ -9,7 +9,9 @@ but may degrade the viewer experience.
 
 from __future__ import annotations
 
+import os
 import re
+import sys
 import warnings
 from typing import Any, get_args
 
@@ -33,9 +35,33 @@ class AmpStoriesWarning(UserWarning):
     """Issued for likely mistakes that produce valid but suboptimal AMP HTML."""
 
 
+_PACKAGE_DIR = os.path.dirname(os.path.abspath(__file__)) + os.sep
+
+
+def _user_stacklevel() -> int:
+    """Stack level of the first frame outside amp_stories, counted from :func:`warn`.
+
+    Warnings are raised at different depths (``__post_init__`` → validator, or
+    ``Story.render()`` → ``validate()`` → check), and dataclasses add a generated
+    ``__init__`` whose code lives in ``<string>``. A fixed ``stacklevel`` can't be
+    right for every path, so walk the stack instead.
+    """
+    frame = sys._getframe(2)  # the frame that called warn()
+    level = 2
+    while frame is not None:
+        code = frame.f_code
+        internal = code.co_filename.startswith(_PACKAGE_DIR)
+        generated_init = code.co_filename == "<string>" and code.co_name == "__init__"
+        if not (internal or generated_init):
+            return level
+        frame = frame.f_back
+        level += 1
+    return level  # pragma: no cover - only reachable if the whole stack is internal
+
+
 def warn(msg: str) -> None:
-    """Emit an AmpStoriesWarning with a helpful stack level."""
-    warnings.warn(msg, AmpStoriesWarning, stacklevel=4)
+    """Emit an AmpStoriesWarning attributed to the user's line of code."""
+    warnings.warn(msg, AmpStoriesWarning, stacklevel=_user_stacklevel())
 
 
 def validate_nonempty(value: str, field: str) -> None:
