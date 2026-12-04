@@ -35,6 +35,7 @@ _AMP_BOILERPLATE_CSS = (
     "@-webkit-keyframes -amp-start{from{visibility:hidden}to{visibility:visible}}"
     "@-moz-keyframes -amp-start{from{visibility:hidden}to{visibility:visible}}"
     "@-ms-keyframes -amp-start{from{visibility:hidden}to{visibility:visible}}"
+    "@-o-keyframes -amp-start{from{visibility:hidden}to{visibility:visible}}"
     "@keyframes -amp-start{from{visibility:hidden}to{visibility:visible}}"
 )
 
