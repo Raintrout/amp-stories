@@ -313,6 +313,21 @@ story = Story(
 story.save("alps.html")
 ```
 
+### Raw HTML
+
+Use `RawHtml` for markup the library doesn't model, such as custom layouts or inline SVG charts. Content is inserted verbatim, so only pass trusted HTML. List the AMP extensions the markup uses in `scripts` so `render()` adds their `<script>` tags:
+
+```python
+Layer("fill", children=[
+    AmpImg("https://example.com/bg.jpg", alt=""),
+    RawHtml('<div class="stat">1,476 <small>km</small></div>'),  # overlays the image
+])
+Layer("vertical", children=[
+    RawHtml('<amp-video src="https://example.com/clip.mp4" poster="https://example.com/clip.jpg" '
+            'layout="responsive" width="16" height="9" autoplay></amp-video>', scripts=["amp-video"]),
+])
+```
+
 ### Layer templates
 
 `"fill"` — single full-bleed element · `"vertical"` — stacked children · `"horizontal"` — side-by-side · `"thirds"` — three equal columns (use `grid_area="left-third"` / `"middle-third"` / `"right-third"`)

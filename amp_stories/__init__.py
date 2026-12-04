@@ -34,6 +34,7 @@ from amp_stories.elements import (
     AmpList,
     AmpVideo,
     DivElement,
+    RawHtml,
     Story360,
     StoryPanningMedia,
     TextElement,
@@ -115,6 +116,7 @@ __all__ = [
     "Story360",
     "TextElement",
     "DivElement",
+    "RawHtml",
     "VideoSource",
     # ── AMP standard: animation ────────────────────────────────────────────
     "Animation",
