@@ -107,6 +107,25 @@ class TestStoryRendering:
         assert "amp-boilerplate" in rendered
         assert "-amp-start" in rendered
 
+    def test_amp_boilerplate_matches_spec_verbatim(self, minimal_story: Story) -> None:
+        # The AMP validator rejects any deviation from the canonical boilerplate:
+        # https://amp.dev/documentation/guides-and-tutorials/learn/spec/amp-boilerplate/
+        keyframes = "{from{visibility:hidden}to{visibility:visible}}"
+        animation = "-amp-start 8s steps(1,end) 0s 1 normal both"
+        expected = (
+            f"body{{-webkit-animation:{animation};-moz-animation:{animation};"
+            f"-ms-animation:{animation};animation:{animation}}}"
+            f"@-webkit-keyframes -amp-start{keyframes}@-moz-keyframes -amp-start{keyframes}"
+            f"@-ms-keyframes -amp-start{keyframes}@-o-keyframes -amp-start{keyframes}"
+            f"@keyframes -amp-start{keyframes}"
+        )
+        noscript = (
+            "body{-webkit-animation:none;-moz-animation:none;-ms-animation:none;animation:none}"
+        )
+        rendered = minimal_story.render()
+        assert expected in rendered
+        assert noscript in rendered
+
     def test_title_in_head(self) -> None:
         story = _make_story(title="Amazing Story")
         assert "<title>Amazing Story</title>" in story.render()
