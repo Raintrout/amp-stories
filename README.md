@@ -319,7 +319,9 @@ story.save("alps.html")
 
 ### Animation effects
 
-`animate_in` values: `fly-in-bottom`, `fly-in-top`, `fly-in-left`, `fly-in-right`, `fade-in`, `rotate-in-left`, `rotate-in-right`, `drop`, `pan-left`, `pan-right`, `pan-up`, `pan-down`, `zoom-in`, `zoom-out`, `pulse`, `twirl-in`, `whoosh-in-left`, `whoosh-in-right`
+Entrance effects, which end at the element's natural size and position and suit any element: `fly-in-bottom`, `fly-in-top`, `fly-in-left`, `fly-in-right`, `fade-in`, `rotate-in-left`, `rotate-in-right`, `drop`, `pulse`, `twirl-in`, `whoosh-in-left`, `whoosh-in-right`
+
+Ken Burns effects for images only: `pan-left`, `pan-right`, `pan-up`, `pan-down`, `zoom-in`, `zoom-out`. They finish scaled or shifted (`zoom-in` ends at 3× size), so text using them would stay oversized. Text and div elements issue an `AmpStoriesWarning` if given one.
 
 ### `PageOutlink`
 

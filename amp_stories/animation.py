@@ -22,7 +22,9 @@ class Animation:
     """Represents an AMP Story animate-in animation on a single element.
 
     Args:
-        effect: The animation name (e.g. 'fly-in-bottom', 'fade-in').
+        effect: The animation name (e.g. 'fly-in-bottom', 'fade-in'). The
+                ``zoom-*`` and ``pan-*`` presets are Ken Burns effects for
+                images: they end scaled or shifted, so avoid them on text.
         duration: CSS duration string (e.g. '0.5s', '300ms'). Overrides default.
         delay: CSS duration string for the delay before the animation starts.
         after: The ``id`` of another element; this animation triggers after

@@ -151,6 +151,16 @@ def warn_relative_url(field: str, src: str) -> None:
     )
 
 
+def warn_image_animation_on_text(element: str, effect: str) -> None:
+    """Warn when a Ken Burns preset (zoom-*/pan-*) is used on a non-image element."""
+    warn(
+        f"{element} uses animate_in={effect!r}, a Ken Burns preset meant for images. "
+        "It doesn't end at the element's natural size or position, so text stays "
+        "scaled or shifted. Use an entrance preset such as 'fade-in', 'fly-in-bottom' "
+        "or 'drop' instead."
+    )
+
+
 def warn_landscape_no_poster() -> None:
     """Warn when supports_landscape=True but no poster_landscape_src is set."""
     warn(
