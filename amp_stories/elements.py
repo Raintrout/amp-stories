@@ -19,7 +19,6 @@ from amp_stories._validation import (
     validate_nonempty,
     warn_if_image_animation,
     warn_missing_alt,
-    warn_relative_url,
     warn_text_too_long,
 )
 
@@ -78,12 +77,6 @@ class AmpImg:
                 f"AmpImg.layout must be one of {list(valid_layouts)}. "
                 f"Got: {self.layout!r}"
             )
-        if not (
-            self.src.startswith("http://")
-            or self.src.startswith("https://")
-            or self.src.startswith("/")
-        ):
-            warn_relative_url("AmpImg.src", self.src)
         if self.alt is None:
             warn_missing_alt(self.src)
         # Validate animation kwargs
@@ -173,12 +166,6 @@ class AmpVideo:
             raise ValidationError(
                 "AmpVideo: one of 'src' or 'sources' must be provided."
             )
-        if has_src and not (
-            self.src.startswith("http://")
-            or self.src.startswith("https://")
-            or self.src.startswith("/")
-        ):
-            warn_relative_url("AmpVideo.src", self.src)
         _animation_attrs(
             self.animate_in,
             self.animate_in_duration,
@@ -307,12 +294,6 @@ class AmpAudio:
 
     def __post_init__(self) -> None:
         validate_nonempty(self.src, "AmpAudio.src")
-        if not (
-            self.src.startswith("http://")
-            or self.src.startswith("https://")
-            or self.src.startswith("/")
-        ):
-            warn_relative_url("AmpAudio.src", self.src)
 
     def to_node(self) -> HtmlNode:
         attrs: dict[str, str | bool | None] = {
