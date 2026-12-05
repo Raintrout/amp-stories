@@ -427,7 +427,9 @@ class TestInteractiveScriptInjection:
             "p",
             layers=[
                 Layer("fill", children=[AmpImg("img.jpg", alt="")]),
-                Layer("vertical", children=[InteractiveBinaryPoll("Yes", "No")]),
+                Layer("vertical", children=[
+                    InteractiveBinaryPoll("Yes", "No", id="b1", endpoint="https://e.com/api"),
+                ]),
             ],
         )
         story = _make_story(pages=[page])
@@ -440,7 +442,11 @@ class TestInteractiveScriptInjection:
             layers=[
                 Layer("fill", children=[AmpImg("img.jpg", alt="")]),
                 Layer("vertical", children=[
-                    InteractivePoll([InteractiveOption("A"), InteractiveOption("B")]),
+                    InteractivePoll(
+                        [InteractiveOption("A"), InteractiveOption("B")],
+                        id="p1",
+                        endpoint="https://e.com/api",
+                    ),
                 ]),
             ],
         )

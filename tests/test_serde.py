@@ -398,16 +398,30 @@ class TestOptionalFieldRoundTrips:
         assert story2.render() == story.render()
 
 
+EP = "https://example.com/api"
+
+
 class TestInteractiveRoundTrips:
     def test_binary_poll(self) -> None:
-        poll = InteractiveBinaryPoll("Yes", "No")
+        poll = InteractiveBinaryPoll("Yes", "No", id="b1", endpoint=EP)
         data = _serialize(poll)
         obj = _deserialize(data)
         assert isinstance(obj, InteractiveBinaryPoll)
         assert obj.option_1_text == "Yes"
+        assert obj.endpoint == EP and "backend" not in data
+
+    def test_old_data_with_backend_still_loads(self) -> None:
+        data = _serialize(InteractiveBinaryPoll("Yes", "No", id="b1", endpoint=EP))
+        data.pop("endpoint")
+        data["backend"] = EP
+        with pytest.warns(DeprecationWarning):
+            obj = _deserialize(data)
+        assert obj.endpoint == EP
 
     def test_poll(self) -> None:
-        poll = InteractivePoll([InteractiveOption("A"), InteractiveOption("B")])
+        poll = InteractivePoll(
+            [InteractiveOption("A"), InteractiveOption("B")], id="p1", endpoint=EP
+        )
         data = _serialize(poll)
         obj = _deserialize(data)
         assert isinstance(obj, InteractivePoll)
@@ -418,7 +432,9 @@ class TestInteractiveRoundTrips:
             [
                 InteractiveOption("Right", correct=True),
                 InteractiveOption("Wrong"),
-            ]
+            ],
+            id="q1",
+            endpoint=EP,
         )
         data = _serialize(quiz)
         obj = _deserialize(data)
@@ -426,11 +442,11 @@ class TestInteractiveRoundTrips:
         assert obj.options[0].correct is True
 
     def test_slider(self) -> None:
-        slider = InteractiveSlider(emoji_start="😐", emoji_end="😍", id="s1")
+        slider = InteractiveSlider(emoji="😍", id="s1", endpoint=EP)
         data = _serialize(slider)
         obj = _deserialize(data)
         assert isinstance(obj, InteractiveSlider)
-        assert obj.id == "s1"
+        assert obj.id == "s1" and obj.emoji == "😍"
 
     def test_results(self) -> None:
         results = InteractiveResults(
@@ -448,7 +464,10 @@ class TestInteractiveRoundTrips:
             "p",
             layers=[
                 _fill_layer(),
-                Layer("vertical", children=[InteractiveBinaryPoll("Yes", "No")]),
+                Layer(
+                    "vertical",
+                    children=[InteractiveBinaryPoll("Yes", "No", id="b1", endpoint=EP)],
+                ),
             ],
         )
         story = _make_story(pages=[page])
