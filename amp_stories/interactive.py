@@ -22,9 +22,16 @@ from dataclasses import dataclass, field
 from typing import Literal
 
 from amp_stories._html import HtmlNode
-from amp_stories._validation import ValidationError, _user_stacklevel, validate_html_id
+from amp_stories._validation import (
+    ValidationError,
+    _user_stacklevel,
+    validate_html_id,
+    validate_literal,
+)
 
 InteractiveTheme = Literal["dark", "light"]
+ChipStyle = Literal["shadow", "flat", "transparent"]
+ResultsChipStyle = Literal["flat", "transparent"]  # AMP doesn't allow 'shadow' on results
 
 
 @dataclass
@@ -79,6 +86,8 @@ def _check_shared(component: _Shared, cls_name: str) -> None:
         raise ValidationError(
             f"{cls_name}.endpoint must be an absolute https:// URL. Got: {endpoint!r}"
         )
+    if component.chip_style is not None:
+        validate_literal(component.chip_style, f"{cls_name}.chip_style", ChipStyle)
 
 
 def _shared_attrs(component: _Shared) -> dict[str, str | bool | None]:
@@ -87,6 +96,7 @@ def _shared_attrs(component: _Shared) -> dict[str, str | bool | None]:
         "endpoint": component.endpoint,
         "prompt-text": component.prompt_text,
         "theme": component.theme,
+        "chip-style": component.chip_style,
     }
 
 
@@ -102,6 +112,8 @@ class InteractiveBinaryPoll:
         theme: Visual theme — ``'dark'`` or ``'light'``.
         backend: Deprecated alias for *endpoint*.
         endpoint: Absolute ``https://`` URL that stores answer counts (required by AMP).
+        chip_style: Option chip look — ``'shadow'`` (AMP's default), ``'flat'`` or
+            ``'transparent'``.
     """
 
     option_1_text: str
@@ -111,6 +123,7 @@ class InteractiveBinaryPoll:
     theme: InteractiveTheme | None = None
     backend: str | None = None
     endpoint: str | None = None
+    chip_style: ChipStyle | None = None
 
     def __post_init__(self) -> None:
         if not self.option_1_text.strip():
@@ -146,6 +159,8 @@ class InteractivePoll:
         theme: Visual theme — ``'dark'`` or ``'light'``.
         backend: Deprecated alias for *endpoint*.
         endpoint: Absolute ``https://`` URL that stores answer counts (required by AMP).
+        chip_style: Option chip look — ``'shadow'`` (AMP's default), ``'flat'`` or
+            ``'transparent'``.
     """
 
     options: list[InteractiveOption] = field(default_factory=list)
@@ -154,6 +169,7 @@ class InteractivePoll:
     theme: InteractiveTheme | None = None
     backend: str | None = None
     endpoint: str | None = None
+    chip_style: ChipStyle | None = None
 
     def __post_init__(self) -> None:
         _validate_poll_options(self.options, "InteractivePoll")
@@ -180,6 +196,8 @@ class InteractiveQuiz:
         theme: Visual theme — ``'dark'`` or ``'light'``.
         backend: Deprecated alias for *endpoint*.
         endpoint: Absolute ``https://`` URL that stores answer counts (required by AMP).
+        chip_style: Option chip look — ``'shadow'`` (AMP's default), ``'flat'`` or
+            ``'transparent'``.
     """
 
     options: list[InteractiveOption] = field(default_factory=list)
@@ -188,6 +206,7 @@ class InteractiveQuiz:
     theme: InteractiveTheme | None = None
     backend: str | None = None
     endpoint: str | None = None
+    chip_style: ChipStyle | None = None
 
     def __post_init__(self) -> None:
         _validate_poll_options(self.options, "InteractiveQuiz")
@@ -226,6 +245,8 @@ class InteractiveSlider:
         backend: Deprecated alias for *endpoint*.
         endpoint: Absolute ``https://`` URL that stores answer counts (required by AMP).
         emoji: The emoji on the slider handle (rendered as ``option-1-text``).
+        chip_style: Option chip look — ``'shadow'`` (AMP's default), ``'flat'`` or
+            ``'transparent'``.
     """
 
     emoji_start: str | None = None
@@ -236,6 +257,7 @@ class InteractiveSlider:
     backend: str | None = None
     endpoint: str | None = None
     emoji: str | None = None
+    chip_style: ChipStyle | None = None
 
     def __post_init__(self) -> None:
         if self.emoji_start is not None or self.emoji_end is not None:
@@ -266,15 +288,20 @@ class InteractiveResults:
         id: Optional HTML id for the element.
         prompt_text: Heading displayed above the results card.
         theme: Visual theme — ``'dark'`` or ``'light'``.
+        chip_style: Option chip look — ``'flat'`` or ``'transparent'`` (AMP doesn't
+            allow ``'shadow'`` on results).
     """
 
     options: list[InteractiveOption] = field(default_factory=list)
     id: str | None = None
     prompt_text: str | None = None
     theme: InteractiveTheme | None = None
+    chip_style: ResultsChipStyle | None = None
 
     def __post_init__(self) -> None:
         _validate_poll_options(self.options, "InteractiveResults")
+        if self.chip_style is not None:
+            validate_literal(self.chip_style, "InteractiveResults.chip_style", ResultsChipStyle)
         if any(opt.confetti is not None for opt in self.options):
             raise ValidationError(
                 "InteractiveResults options can't have confetti: AMP only allows it on "
@@ -286,6 +313,7 @@ class InteractiveResults:
             "id": self.id,
             "prompt-text": self.prompt_text,
             "theme": self.theme,
+            "chip-style": self.chip_style,
         }
         for i, opt in enumerate(self.options, start=1):
             attrs[f"option-{i}-results-category"] = opt.text

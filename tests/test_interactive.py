@@ -86,6 +86,17 @@ class TestRequiredAttributes:
             component = SHARED[name](id="ix-1", backend="https://old.example/", endpoint=EP)
         assert component.endpoint == EP
 
+    @pytest.mark.parametrize("style", ["shadow", "flat", "transparent"])
+    def test_chip_style(self, name: str, style: str) -> None:
+        assert SHARED[name](chip_style=style, **REQ).to_node().attrs["chip-style"] == style
+
+    def test_no_chip_style_by_default(self, name: str) -> None:
+        assert SHARED[name](**REQ).to_node().attrs.get("chip-style") is None
+
+    def test_invalid_chip_style_raises(self, name: str) -> None:
+        with pytest.raises(ValidationError, match=rf"{name}\.chip_style must be one of"):
+            SHARED[name](chip_style="round", **REQ)
+
     def test_prompt_text_and_theme(self, name: str) -> None:
         attrs = SHARED[name](prompt_text="Pick one", theme="dark", **REQ).to_node().attrs
         assert attrs["prompt-text"] == "Pick one"
@@ -236,3 +247,13 @@ class TestInteractiveResults:
 
     def test_theme(self) -> None:
         assert InteractiveResults(_two(), theme="dark").to_node().attrs["theme"] == "dark"
+
+    @pytest.mark.parametrize("style", ["flat", "transparent"])
+    def test_chip_style(self, style: str) -> None:
+        results = InteractiveResults(_two(), chip_style=style)
+        assert results.to_node().attrs["chip-style"] == style
+
+    def test_shadow_chip_style_raises(self) -> None:
+        # AMP allows shadow on polls and quizzes, but not on results.
+        with pytest.raises(ValidationError, match="InteractiveResults.chip_style"):
+            InteractiveResults(_two(), chip_style="shadow")

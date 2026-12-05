@@ -368,11 +368,15 @@ Layer("vertical", children=[
         id="capital-quiz",
         endpoint=ENDPOINT,
         prompt_text="Capital of Portugal?",
+        chip_style="flat",        # "shadow" (default) | "flat" | "transparent"
     ),
 ])
 InteractiveSlider(emoji="🔥", id="hype", endpoint=ENDPOINT)   # no emoji: a percentage slider
 InteractiveResults([InteractiveOption("Explorer"), InteractiveOption("Homebody")])  # no endpoint
 ```
+
+Results cards accept `chip_style="flat"` or `"transparent"`. AMP doesn't allow
+`"shadow"` on them.
 
 ### Live stories
 
