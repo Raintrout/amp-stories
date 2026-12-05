@@ -448,6 +448,17 @@ class TestInteractiveRoundTrips:
         assert isinstance(obj, InteractiveSlider)
         assert obj.id == "s1" and obj.emoji == "😍"
 
+    def test_chip_style_round_trips(self) -> None:
+        quiz = InteractiveQuiz(
+            [InteractiveOption("A", correct=True), InteractiveOption("B")],
+            id="q1",
+            endpoint=EP,
+            chip_style="flat",
+        )
+        obj = _deserialize(_serialize(quiz))
+        assert obj.chip_style == "flat"
+        assert obj.to_node().attrs["chip-style"] == "flat"
+
     def test_results(self) -> None:
         results = InteractiveResults(
             [
