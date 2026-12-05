@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import warnings
+
 import pytest
 
 from amp_stories._validation import ValidationError
@@ -13,6 +15,13 @@ from amp_stories.interactive import (
     InteractiveResults,
     InteractiveSlider,
 )
+
+EP = "https://example.com/api"
+REQ = {"id": "ix-1", "endpoint": EP}  # attributes AMP requires on all but results
+
+
+def _two(correct: bool = False) -> list[InteractiveOption]:
+    return [InteractiveOption("A", correct=correct), InteractiveOption("B")]
 
 
 class TestInteractiveOption:
@@ -31,219 +40,199 @@ class TestInteractiveOption:
         assert opt.confetti == "🎉"
 
 
+# Every component that needs an id and an endpoint, built with only those missing.
+SHARED = {
+    "InteractiveBinaryPoll": lambda **kw: InteractiveBinaryPoll("A", "B", **kw),
+    "InteractivePoll": lambda **kw: InteractivePoll(_two(), **kw),
+    "InteractiveQuiz": lambda **kw: InteractiveQuiz(_two(correct=True), **kw),
+    "InteractiveSlider": lambda **kw: InteractiveSlider(**kw),
+}
+
+
+@pytest.mark.parametrize("name", SHARED)
+class TestRequiredAttributes:
+    def test_renders_id_and_endpoint(self, name: str) -> None:
+        attrs = SHARED[name](**REQ).to_node().attrs
+        assert attrs["id"] == "ix-1"
+        assert attrs["endpoint"] == EP
+        assert "backend" not in attrs
+
+    def test_missing_id_raises(self, name: str) -> None:
+        with pytest.raises(ValidationError, match=rf"{name}\.id is required"):
+            SHARED[name](endpoint=EP)
+
+    def test_invalid_id_raises(self, name: str) -> None:
+        with pytest.raises(ValidationError, match="valid HTML id"):
+            SHARED[name](id="1 bad", endpoint=EP)
+
+    def test_missing_endpoint_raises(self, name: str) -> None:
+        with pytest.raises(ValidationError, match=rf"{name}\.endpoint is required"):
+            SHARED[name](id="ix-1")
+
+    @pytest.mark.parametrize("url", ["http://example.com/api", "/api", "https://"])
+    def test_endpoint_must_be_absolute_https(self, name: str, url: str) -> None:
+        with pytest.raises(ValidationError, match="absolute https"):
+            SHARED[name](id="ix-1", endpoint=url)
+
+    def test_backend_is_a_deprecated_alias(self, name: str) -> None:
+        with pytest.warns(DeprecationWarning, match="backend is deprecated") as record:
+            component = SHARED[name](id="ix-1", backend=EP)
+        assert record[0].filename == __file__  # attributed to the caller
+        assert component.endpoint == EP and component.backend is None
+        assert component.to_node().attrs["endpoint"] == EP
+
+    def test_endpoint_wins_over_backend(self, name: str) -> None:
+        with pytest.warns(DeprecationWarning):
+            component = SHARED[name](id="ix-1", backend="https://old.example/", endpoint=EP)
+        assert component.endpoint == EP
+
+    def test_prompt_text_and_theme(self, name: str) -> None:
+        attrs = SHARED[name](prompt_text="Pick one", theme="dark", **REQ).to_node().attrs
+        assert attrs["prompt-text"] == "Pick one"
+        assert attrs["theme"] == "dark"
+
+
 class TestInteractiveBinaryPoll:
     def test_renders_binary_poll_tag(self) -> None:
-        poll = InteractiveBinaryPoll("Yes", "No")
+        poll = InteractiveBinaryPoll("Yes", "No", **REQ)
         assert poll.to_node().tag == "amp-story-interactive-binary-poll"
 
     def test_option_attrs(self) -> None:
-        poll = InteractiveBinaryPoll("Agree", "Disagree")
-        node = poll.to_node()
+        node = InteractiveBinaryPoll("Agree", "Disagree", **REQ).to_node()
         assert node.attrs["option-1-text"] == "Agree"
         assert node.attrs["option-2-text"] == "Disagree"
 
-    def test_optional_id(self) -> None:
-        poll = InteractiveBinaryPoll("A", "B", id="my-poll")
-        assert poll.to_node().attrs["id"] == "my-poll"
-
-    def test_prompt_text(self) -> None:
-        poll = InteractiveBinaryPoll("A", "B", prompt_text="Which do you prefer?")
-        assert poll.to_node().attrs["prompt-text"] == "Which do you prefer?"
-
-    def test_theme(self) -> None:
-        poll = InteractiveBinaryPoll("A", "B", theme="dark")
-        assert poll.to_node().attrs["theme"] == "dark"
-
-    def test_backend(self) -> None:
-        poll = InteractiveBinaryPoll("A", "B", backend="https://example.com/api")
-        assert poll.to_node().attrs["backend"] == "https://example.com/api"
-
     def test_empty_option_1_raises(self) -> None:
         with pytest.raises(ValidationError, match="option_1_text"):
-            InteractiveBinaryPoll("", "B")
+            InteractiveBinaryPoll("", "B", **REQ)
 
     def test_empty_option_2_raises(self) -> None:
         with pytest.raises(ValidationError, match="option_2_text"):
-            InteractiveBinaryPoll("A", "")
+            InteractiveBinaryPoll("A", "", **REQ)
 
     def test_whitespace_option_raises(self) -> None:
         with pytest.raises(ValidationError, match="option_1_text"):
-            InteractiveBinaryPoll("   ", "B")
+            InteractiveBinaryPoll("   ", "B", **REQ)
 
 
 class TestInteractivePoll:
     def test_renders_poll_tag(self) -> None:
-        poll = InteractivePoll([InteractiveOption("A"), InteractiveOption("B")])
-        assert poll.to_node().tag == "amp-story-interactive-poll"
+        assert InteractivePoll(_two(), **REQ).to_node().tag == "amp-story-interactive-poll"
 
     def test_two_options_renders_attrs(self) -> None:
-        poll = InteractivePoll([InteractiveOption("A"), InteractiveOption("B")])
-        node = poll.to_node()
+        node = InteractivePoll(_two(), **REQ).to_node()
         assert node.attrs["option-1-text"] == "A"
         assert node.attrs["option-2-text"] == "B"
         assert node.attrs.get("option-3-text") is None
 
     def test_four_options_allowed(self) -> None:
         opts = [InteractiveOption(c) for c in "ABCD"]
-        poll = InteractivePoll(opts)
-        node = poll.to_node()
-        assert node.attrs["option-4-text"] == "D"
+        assert InteractivePoll(opts, **REQ).to_node().attrs["option-4-text"] == "D"
 
     def test_confetti_attr_included(self) -> None:
         opts = [InteractiveOption("A", confetti="🎉"), InteractiveOption("B")]
-        poll = InteractivePoll(opts)
-        assert poll.to_node().attrs["option-1-confetti"] == "🎉"
+        assert InteractivePoll(opts, **REQ).to_node().attrs["option-1-confetti"] == "🎉"
 
     def test_one_option_raises(self) -> None:
         with pytest.raises(ValidationError, match="2 and 4"):
-            InteractivePoll([InteractiveOption("A")])
+            InteractivePoll([InteractiveOption("A")], **REQ)
 
     def test_five_options_raises(self) -> None:
         opts = [InteractiveOption(c) for c in "ABCDE"]
         with pytest.raises(ValidationError, match="2 and 4"):
-            InteractivePoll(opts)
-
-    def test_optional_id(self) -> None:
-        opts = [InteractiveOption("A"), InteractiveOption("B")]
-        poll = InteractivePoll(opts, id="my-poll")
-        assert poll.to_node().attrs["id"] == "my-poll"
-
-    def test_prompt_text(self) -> None:
-        opts = [InteractiveOption("A"), InteractiveOption("B")]
-        poll = InteractivePoll(opts, prompt_text="Pick one")
-        assert poll.to_node().attrs["prompt-text"] == "Pick one"
-
-    def test_theme(self) -> None:
-        opts = [InteractiveOption("A"), InteractiveOption("B")]
-        poll = InteractivePoll(opts, theme="light")
-        assert poll.to_node().attrs["theme"] == "light"
-
-    def test_backend(self) -> None:
-        opts = [InteractiveOption("A"), InteractiveOption("B")]
-        poll = InteractivePoll(opts, backend="https://example.com/api")
-        assert poll.to_node().attrs["backend"] == "https://example.com/api"
+            InteractivePoll(opts, **REQ)
 
 
 class TestInteractiveQuiz:
     def test_renders_quiz_tag(self) -> None:
-        opts = [InteractiveOption("A", correct=True), InteractiveOption("B")]
-        quiz = InteractiveQuiz(opts)
+        quiz = InteractiveQuiz(_two(correct=True), **REQ)
         assert quiz.to_node().tag == "amp-story-interactive-quiz"
 
     def test_correct_option_attr(self) -> None:
-        opts = [InteractiveOption("A", correct=True), InteractiveOption("B")]
-        quiz = InteractiveQuiz(opts)
-        node = quiz.to_node()
+        node = InteractiveQuiz(_two(correct=True), **REQ).to_node()
         assert node.attrs["option-1-correct"] is True
         assert node.attrs.get("option-2-correct") is None
 
     def test_no_correct_raises(self) -> None:
-        opts = [InteractiveOption("A"), InteractiveOption("B")]
         with pytest.raises(ValidationError, match="exactly one correct"):
-            InteractiveQuiz(opts)
+            InteractiveQuiz(_two(), **REQ)
 
     def test_two_correct_raises(self) -> None:
         opts = [InteractiveOption("A", correct=True), InteractiveOption("B", correct=True)]
         with pytest.raises(ValidationError, match="exactly one correct"):
-            InteractiveQuiz(opts)
+            InteractiveQuiz(opts, **REQ)
 
     def test_too_few_options_raises(self) -> None:
         with pytest.raises(ValidationError, match="2 and 4"):
-            InteractiveQuiz([InteractiveOption("A", correct=True)])
-
-    def test_optional_id(self) -> None:
-        opts = [InteractiveOption("A", correct=True), InteractiveOption("B")]
-        quiz = InteractiveQuiz(opts, id="q1")
-        assert quiz.to_node().attrs["id"] == "q1"
+            InteractiveQuiz([InteractiveOption("A", correct=True)], **REQ)
 
     def test_confetti_attr_included(self) -> None:
         opts = [InteractiveOption("A", correct=True, confetti="🎉"), InteractiveOption("B")]
-        quiz = InteractiveQuiz(opts)
-        assert quiz.to_node().attrs["option-1-confetti"] == "🎉"
-
-    def test_prompt_text(self) -> None:
-        opts = [InteractiveOption("A", correct=True), InteractiveOption("B")]
-        quiz = InteractiveQuiz(opts, prompt_text="What is 2+2?")
-        assert quiz.to_node().attrs["prompt-text"] == "What is 2+2?"
-
-    def test_theme(self) -> None:
-        opts = [InteractiveOption("A", correct=True), InteractiveOption("B")]
-        quiz = InteractiveQuiz(opts, theme="dark")
-        assert quiz.to_node().attrs["theme"] == "dark"
-
-    def test_backend(self) -> None:
-        opts = [InteractiveOption("A", correct=True), InteractiveOption("B")]
-        quiz = InteractiveQuiz(opts, backend="https://example.com/api")
-        assert quiz.to_node().attrs["backend"] == "https://example.com/api"
+        assert InteractiveQuiz(opts, **REQ).to_node().attrs["option-1-confetti"] == "🎉"
 
 
 class TestInteractiveSlider:
     def test_renders_slider_tag(self) -> None:
-        slider = InteractiveSlider()
-        assert slider.to_node().tag == "amp-story-interactive-slider"
+        assert InteractiveSlider(**REQ).to_node().tag == "amp-story-interactive-slider"
 
-    def test_default_emojis(self) -> None:
-        slider = InteractiveSlider()
-        node = slider.to_node()
-        assert node.attrs["emoji-start"] == "😐"
-        assert node.attrs["emoji-end"] == "😍"
+    def test_percentage_slider_by_default(self) -> None:
+        attrs = InteractiveSlider(**REQ).to_node().attrs
+        assert attrs.get("option-1-text") is None
+        assert "emoji-start" not in attrs and "emoji-end" not in attrs
 
-    def test_custom_emojis(self) -> None:
-        slider = InteractiveSlider(emoji_start="😢", emoji_end="😊")
-        node = slider.to_node()
-        assert node.attrs["emoji-start"] == "😢"
-        assert node.attrs["emoji-end"] == "😊"
+    def test_emoji_is_option_1_text(self) -> None:
+        assert InteractiveSlider(emoji="😍", **REQ).to_node().attrs["option-1-text"] == "😍"
 
-    def test_optional_id(self) -> None:
-        slider = InteractiveSlider(id="slider-1")
-        assert slider.to_node().attrs["id"] == "slider-1"
+    def test_emoji_end_is_a_deprecated_alias(self) -> None:
+        with pytest.warns(DeprecationWarning, match="emoji_start/emoji_end"):
+            slider = InteractiveSlider(emoji_start="😢", emoji_end="😊", **REQ)
+        assert slider.emoji == "😊"
+        assert slider.emoji_start is None and slider.emoji_end is None
+        assert "emoji-start" not in slider.to_node().attrs
 
-    def test_prompt_text(self) -> None:
-        slider = InteractiveSlider(prompt_text="How do you feel?")
-        assert slider.to_node().attrs["prompt-text"] == "How do you feel?"
+    def test_emoji_start_alone(self) -> None:
+        with pytest.warns(DeprecationWarning):
+            slider = InteractiveSlider(emoji_start="😢", **REQ)
+        assert slider.emoji == "😢"
 
-    def test_theme(self) -> None:
-        slider = InteractiveSlider(theme="light")
-        assert slider.to_node().attrs["theme"] == "light"
-
-    def test_backend(self) -> None:
-        slider = InteractiveSlider(backend="https://example.com/api")
-        assert slider.to_node().attrs["backend"] == "https://example.com/api"
+    def test_emoji_wins_over_deprecated_fields(self) -> None:
+        with pytest.warns(DeprecationWarning):
+            slider = InteractiveSlider(emoji_end="😊", emoji="🔥", **REQ)
+        assert slider.emoji == "🔥"
 
 
 class TestInteractiveResults:
     def test_renders_results_tag(self) -> None:
         opts = [InteractiveOption("Good"), InteractiveOption("Great")]
-        results = InteractiveResults(opts)
-        assert results.to_node().tag == "amp-story-interactive-results"
+        assert InteractiveResults(opts).to_node().tag == "amp-story-interactive-results"
 
     def test_results_category_attrs(self) -> None:
         opts = [InteractiveOption("Good"), InteractiveOption("Great")]
-        results = InteractiveResults(opts)
-        node = results.to_node()
+        node = InteractiveResults(opts).to_node()
         assert node.attrs["option-1-results-category"] == "Good"
         assert node.attrs["option-2-results-category"] == "Great"
 
-    def test_confetti_attr_included(self) -> None:
+    def test_needs_no_id_or_endpoint(self) -> None:
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            attrs = InteractiveResults(_two()).to_node().attrs
+        assert "endpoint" not in attrs and attrs.get("id") is None
+
+    def test_confetti_raises(self) -> None:
         opts = [InteractiveOption("A", confetti="🎊"), InteractiveOption("B")]
-        results = InteractiveResults(opts)
-        assert results.to_node().attrs["option-1-confetti"] == "🎊"
+        with pytest.raises(ValidationError, match="can't have confetti"):
+            InteractiveResults(opts)
 
     def test_too_few_options_raises(self) -> None:
         with pytest.raises(ValidationError, match="2 and 4"):
             InteractiveResults([InteractiveOption("A")])
 
     def test_optional_id(self) -> None:
-        opts = [InteractiveOption("A"), InteractiveOption("B")]
-        results = InteractiveResults(opts, id="res-1")
-        assert results.to_node().attrs["id"] == "res-1"
+        assert InteractiveResults(_two(), id="res-1").to_node().attrs["id"] == "res-1"
 
     def test_prompt_text(self) -> None:
-        opts = [InteractiveOption("A"), InteractiveOption("B")]
-        results = InteractiveResults(opts, prompt_text="Your result")
+        results = InteractiveResults(_two(), prompt_text="Your result")
         assert results.to_node().attrs["prompt-text"] == "Your result"
 
     def test_theme(self) -> None:
-        opts = [InteractiveOption("A"), InteractiveOption("B")]
-        results = InteractiveResults(opts, theme="dark")
-        assert results.to_node().attrs["theme"] == "dark"
+        assert InteractiveResults(_two(), theme="dark").to_node().attrs["theme"] == "dark"

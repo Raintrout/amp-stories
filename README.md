@@ -351,6 +351,29 @@ PageOutlink(
 )
 ```
 
+### Polls and quizzes
+
+AMP requires an `id` and an `endpoint` on binary polls, polls, quizzes and
+sliders. The endpoint is an absolute `https://` URL of a server that stores
+answer counts. AMP's documentation uses a public service,
+`https://webstoriesinteractivity-beta.web.app/api/v1`. Readers' answers are sent
+to whichever endpoint you choose.
+
+```python
+ENDPOINT = "https://webstoriesinteractivity-beta.web.app/api/v1"
+
+Layer("vertical", children=[
+    InteractiveQuiz(
+        [InteractiveOption("Lisbon", correct=True, confetti="🎉"), InteractiveOption("Porto")],
+        id="capital-quiz",
+        endpoint=ENDPOINT,
+        prompt_text="Capital of Portugal?",
+    ),
+])
+InteractiveSlider(emoji="🔥", id="hype", endpoint=ENDPOINT)   # no emoji: a percentage slider
+InteractiveResults([InteractiveOption("Explorer"), InteractiveOption("Homebody")])  # no endpoint
+```
+
 ### Live stories
 
 ```python
