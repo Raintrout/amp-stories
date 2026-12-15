@@ -274,7 +274,7 @@ class Theme:
             # Primary heading
             (
                 f".ast-title{{font-family:{hf};font-size:{h1};"
-                f"font-weight:700;color:{tc};line-height:1.15;"
+                f"font-weight:700;color:{tc};line-height:1.1;"
                 f"overflow-wrap:break-word;margin:0;padding:0 {pad}}}"
             ),
             # Secondary heading / subtitle
@@ -283,11 +283,23 @@ class Theme:
                 f"font-weight:400;color:{tc};line-height:1.2;"
                 f"margin:.8rem 0 0;padding:0 {pad}}}"
             ),
+            # Section heading (list titles, product names, text cards)
+            (
+                f".ast-heading{{font-family:{hf};font-size:{h2};"
+                f"font-weight:700;color:{tc};line-height:1.15;"
+                f"overflow-wrap:break-word;margin:0;padding:0 {pad}}}"
+            ),
             # Body text
             (
                 f".ast-body{{font-family:{bf};font-size:{bs};"
-                f"color:{tc};line-height:1.55;overflow-wrap:break-word;"
+                f"color:{tc};line-height:1.45;overflow-wrap:break-word;"
                 f"margin:0;padding:0 {pad}}}"
+            ),
+            # List item with a hanging accent bullet
+            (
+                f".ast-body.ast-list-item{{position:relative;padding-left:calc({pad} + 1.1em)}}"
+                ".ast-list-item::before{content:'';position:absolute;"
+                f"left:{pad};top:.55em;width:.42em;height:.42em;border-radius:50%;background:{ac}}}"
             ),
             # Attribution / author line
             (
@@ -308,8 +320,8 @@ class Theme:
             ),
             # Stat descriptor label
             (
-                f".ast-stat-label{{font-family:{bf};font-size:{bs};"
-                f"color:{tc};text-transform:uppercase;letter-spacing:.08em;"
+                f".ast-stat-label{{font-family:{bf};font-size:{sm};font-weight:700;"
+                f"color:{tc};text-transform:uppercase;letter-spacing:.1em;line-height:1.3;"
                 f"margin:.5rem 0 0;padding:0 {pad}}}"
             ),
             # Image caption bar
@@ -320,14 +332,14 @@ class Theme:
             ),
             # Chapter / part number label
             (
-                f".ast-chapter-number{{font-family:{bf};font-size:{sm};"
+                f".ast-chapter-number{{font-family:{bf};font-size:{sm};font-weight:700;"
                 f"color:{ac};letter-spacing:.2em;text-transform:uppercase;"
                 f"margin:0 0 .6rem;padding:0 {pad}}}"
             ),
             # Chapter divider heading
             (
                 f".ast-chapter-title{{font-family:{hf};font-size:{h1};"
-                f"font-weight:700;color:{tc};line-height:1.15;"
+                f"font-weight:700;color:{tc};line-height:1.1;"
                 f"margin:0;padding:0 {pad}}}"
             ),
             # News / e-commerce badge (BREAKING, SALE, etc.), sized to its text
@@ -338,6 +350,8 @@ class Theme:
                 f"font-weight:700;margin:0 0 .6rem {pad};justify-self:start;"
                 f"align-self:flex-start;width:max-content;max-width:calc(100% - 2 * {pad})}}"
             ),
+            # Fact-check verdict
+            f".ast-verdict{{color:{ac};margin:.3rem 0 .5rem}}",
             # Strikethrough "was" price
             (
                 f".ast-price-was{{font-family:{hf};font-size:{h2};color:{mc};"
@@ -346,8 +360,8 @@ class Theme:
             ),
             # Bar-chart title row
             (
-                f".ast-chart-title{{font-family:{hf};font-size:{bs};font-weight:600;"
-                f"color:{tc};line-height:1.2;margin:0 0 1rem;padding:0 {pad}}}"
+                f".ast-chart-title{{font-family:{hf};font-size:{h2};font-weight:700;"
+                f"color:{tc};line-height:1.15;margin:0 0 1.2rem;padding:0 {pad}}}"
             ),
             # Bar-chart flex row container
             f".ast-chart-row{{display:flex;align-items:center;padding:0 {pad};margin:0 0 .6rem}}",
@@ -384,7 +398,7 @@ class Theme:
             # Descriptor label inside a comparison column
             (
                 f".ast-comparison-label{{font-family:{bf};font-size:{sm};color:{tc};"
-                f"text-transform:uppercase;letter-spacing:.08em;margin:.5rem 0 0}}"
+                f"line-height:1.3;margin:.5rem 0 0}}"
             ),
             # Shared layout helpers
             ".ast-stack{display:flex;flex-direction:column;width:100%;gap:.75rem}",
@@ -409,17 +423,39 @@ class Theme:
                 ".ast-panel .ast-body,.ast-panel .ast-attribution,.ast-panel .ast-stat-number,"
                 ".ast-panel .ast-stat-label,.ast-panel .ast-caption,.ast-panel .ast-chapter-number,"
                 ".ast-panel .ast-chapter-title,.ast-panel .ast-price-was,"
-                ".ast-panel .ast-chart-title{padding:0;margin-left:0;margin-right:0}"
+                ".ast-panel .ast-chart-title,.ast-panel .ast-heading"
+                "{padding:0;margin-left:0;margin-right:0}"
             ),
+            ".ast-panel .ast-body.ast-list-item{padding-left:1.1em}",
+            ".ast-panel .ast-list-item::before{left:0}",
+            # Panels stack their children as plain blocks, so space them out here
+            (
+                ".ast-panel .ast-title+.ast-body,.ast-panel .ast-heading+.ast-body,"
+                ".ast-panel .ast-subtitle+.ast-body,.ast-panel .ast-chapter-title+.ast-body"
+                "{margin-top:.7rem}"
+            ),
+            ".ast-panel .ast-body+.ast-body{margin-top:.5rem}",
             ".ast-panel .ast-caption{background:none;padding:0}",
             # Text set straight on media gets a soft shadow; text on panels doesn't need it
             (
-                ".ast-eyebrow,.ast-title,.ast-subtitle,.ast-body,.ast-attribution,"
+                ".ast-eyebrow,.ast-title,.ast-subtitle,.ast-heading,.ast-body,.ast-attribution,"
                 ".ast-stat-number,.ast-stat-label,.ast-chapter-number,.ast-chapter-title,"
                 ".ast-price-was,.ast-chart-title,.ast-chart-label,.ast-chart-value,"
                 ".ast-comparison-stat,.ast-comparison-label,.ast-quote-mark"
                 "{text-shadow:0 1px 2px rgba(0,0,0,.4),0 2px 18px rgba(0,0,0,.35)}"
             ),
+            # Line breaking: a newline in the text starts a new line; headings balance
+            # their lines (no one-word last line) and body text avoids orphans.
+            (
+                ".ast-eyebrow,.ast-title,.ast-subtitle,.ast-heading,.ast-body,.ast-attribution,"
+                ".ast-stat-label,.ast-caption,.ast-chapter-number,.ast-chapter-title,"
+                ".ast-chart-title,.ast-comparison-label,.ast-badge{white-space:pre-line}"
+            ),
+            (
+                ".ast-title,.ast-subtitle,.ast-heading,.ast-chapter-title,.ast-chart-title,"
+                ".ast-stat-label,.ast-comparison-label{text-wrap:balance}"
+            ),
+            ".ast-body,.ast-caption,.ast-attribution{text-wrap:pretty}",
             ".ast-panel *{text-shadow:none}",
             ".ast-panel .ast-badge{margin-left:0}",
         ]
@@ -431,7 +467,8 @@ class Theme:
             f".ast-title{{font-size:{_scale_css_size(h1, 0.8)}}}"
             f".ast-chapter-title{{font-size:{_scale_css_size(h1, 0.8)}}}"
             f".ast-subtitle{{font-size:{_scale_css_size(h2, 0.83)}}}"
-            f".ast-stat-label{{font-size:{_scale_css_size(bs, 0.875)}}}"
+            f".ast-heading{{font-size:{_scale_css_size(h2, 0.83)}}}"
+            f".ast-chart-title{{font-size:{_scale_css_size(h2, 0.83)}}}"
             "}"
         )
 
@@ -442,15 +479,16 @@ class Theme:
                 f".ast-title{{font-size:{_scale_css_size(h1, s)}}}"
                 f".ast-chapter-title{{font-size:{_scale_css_size(h1, s)}}}"
                 f".ast-subtitle{{font-size:{_scale_css_size(h2, s)}}}"
+                f".ast-heading{{font-size:{_scale_css_size(h2, s)}}}"
                 f".ast-body{{font-size:{_scale_css_size(bs, s)}}}"
-                f".ast-stat-label{{font-size:{_scale_css_size(bs, s)}}}"
+                f".ast-stat-label{{font-size:{_scale_css_size(sm, s)}}}"
                 f".ast-eyebrow{{font-size:{_scale_css_size(sm, s)}}}"
                 f".ast-attribution{{font-size:{_scale_css_size(sm, s)}}}"
                 f".ast-caption{{font-size:{_scale_css_size(sm, s)}}}"
                 f".ast-chapter-number{{font-size:{_scale_css_size(sm, s)}}}"
                 f".ast-badge{{font-size:{_scale_css_size(sm, s)}}}"
                 f".ast-price-was{{font-size:{_scale_css_size(h2, s)}}}"
-                f".ast-chart-title{{font-size:{_scale_css_size(bs, s)}}}"
+                f".ast-chart-title{{font-size:{_scale_css_size(h2, s)}}}"
                 f".ast-chart-label{{font-size:{_scale_css_size(sm, s)}}}"
                 f".ast-chart-value{{font-size:{_scale_css_size(sm, s)}}}"
                 f".ast-comparison-label{{font-size:{_scale_css_size(sm, s)}}}"
@@ -472,6 +510,7 @@ SIGNAL_THEME: Theme = Theme(
     accent_color="#ff5a5f",
     muted_color="#b6bcc6",
     panel_color="#111827",
+    body_size="1.25rem",
     font_family="'Helvetica Neue', Arial, sans-serif",
     heading_font="'Merriweather', 'Georgia', serif",
     h1_size="2.5rem",
@@ -487,6 +526,7 @@ SUMMIT_THEME: Theme = Theme(
     accent_color="#d7a14d",
     muted_color="#a7b1ab",
     panel_color="#102028",
+    body_size="1.25rem",
     font_family="'Source Serif 4', 'Georgia', serif",
     heading_font="'Fraunces', 'Georgia', serif",
     h1_size="2.8rem",
@@ -501,6 +541,7 @@ MARKET_THEME: Theme = Theme(
     accent_color="#d9a441",
     muted_color="#b0b0aa",
     panel_color="#111111",
+    body_size="1.25rem",
     font_family="'Helvetica Neue', Arial, sans-serif",
     heading_font="'Helvetica Neue', Arial, sans-serif",
     overlay_opacity=0.5,
@@ -513,6 +554,7 @@ FEATURE_THEME: Theme = Theme(
     accent_color="#cf6f88",
     muted_color="#b8a7ac",
     panel_color="#261e20",
+    body_size="1.25rem",
     font_family="'Source Serif 4', 'Georgia', serif",
     heading_font="'Cormorant Garamond', 'Georgia', serif",
     h1_size="2.9rem",

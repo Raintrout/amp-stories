@@ -683,7 +683,7 @@ class TestTextPage:
         headings = [
             c
             for c in text_layer.children
-            if isinstance(c, TextElement) and c.class_ == "ast-subtitle"
+            if isinstance(c, TextElement) and c.class_ == "ast-heading"
         ]
         assert len(headings) == 1
         assert headings[0].text == "My Heading"
@@ -1278,29 +1278,34 @@ class TestListiclePage:
         p = listicle_page("lst", "Title", ["Only item"])
         assert isinstance(p, Page)
 
-    def test_bullet_prefix_on_items(self) -> None:
+    def test_items_are_list_items(self) -> None:
         p = listicle_page("lst", "Title", ["Alpha", "Beta"])
         text_layer = p.layers[-1]
         bullets = [
-            c for c in text_layer.children if isinstance(c, TextElement) and c.class_ == "ast-body"
+            c
+            for c in text_layer.children
+            if isinstance(c, TextElement) and c.class_ == "ast-body ast-list-item"
         ]
-        assert all(c.text.startswith("\u2022") for c in bullets)
+        # The bullet is drawn by CSS, so the text stays clean
+        assert [c.text for c in bullets] == ["Alpha", "Beta"]
 
     def test_item_text_preserved(self) -> None:
         p = listicle_page("lst", "Title", ["Hello world"])
         text_layer = p.layers[-1]
         bullets = [
-            c for c in text_layer.children if isinstance(c, TextElement) and c.class_ == "ast-body"
+            c
+            for c in text_layer.children
+            if isinstance(c, TextElement) and c.class_ == "ast-body ast-list-item"
         ]
         assert any("Hello world" in c.text for c in bullets)
 
-    def test_title_is_h2_ast_subtitle(self) -> None:
+    def test_title_is_h2_ast_heading(self) -> None:
         p = listicle_page("lst", "My Heading", ["Item"])
         text_layer = p.layers[-1]
         titles = [
             c
             for c in text_layer.children
-            if isinstance(c, TextElement) and c.class_ == "ast-subtitle"
+            if isinstance(c, TextElement) and c.class_ == "ast-heading"
         ]
         assert len(titles) == 1
         assert titles[0].tag == "h2"
@@ -1676,11 +1681,13 @@ class TestItineraryPage:
         p = itinerary_page("it1", 1, "Lisbon", details=["Fado music", "Pastéis de nata"])
         assert len(p.layers[-1].children) == 4
 
-    def test_details_are_ast_body(self) -> None:
+    def test_details_are_list_items(self) -> None:
         p = itinerary_page("it1", 1, "Berlin", details=["Visit the Wall", "Try currywurst"])
         text_layer = p.layers[-1]
         bodies = [
-            c for c in text_layer.children if isinstance(c, TextElement) and c.class_ == "ast-body"
+            c
+            for c in text_layer.children
+            if isinstance(c, TextElement) and c.class_ == "ast-body ast-list-item"
         ]
         assert len(bodies) == 2
         assert bodies[0].text == "Visit the Wall"
@@ -1858,13 +1865,13 @@ class TestProductPage:
         p = product_page("my-product", "Widget")
         assert p.page_id == "my-product"
 
-    def test_product_name_is_h2_ast_subtitle(self) -> None:
+    def test_product_name_is_h2_ast_heading(self) -> None:
         p = product_page("p1", "Super Widget")
         text_layer = p.layers[-1]
         titles = [
             c
             for c in text_layer.children
-            if isinstance(c, TextElement) and c.class_ == "ast-subtitle"
+            if isinstance(c, TextElement) and c.class_ == "ast-heading"
         ]
         assert len(titles) == 1
         assert titles[0].tag == "h2"
@@ -1894,7 +1901,7 @@ class TestProductPage:
         title_el = next(
             c
             for c in text_layer.children
-            if isinstance(c, TextElement) and c.class_ == "ast-subtitle"
+            if isinstance(c, TextElement) and c.class_ == "ast-heading"
         )
         assert title_el.animate_in_delay == SLATE_THEME.animate_in_delay
 
@@ -1904,7 +1911,7 @@ class TestProductPage:
         title_el = next(
             c
             for c in text_layer.children
-            if isinstance(c, TextElement) and c.class_ == "ast-subtitle"
+            if isinstance(c, TextElement) and c.class_ == "ast-heading"
         )
         assert title_el.animate_in_delay is None
 
@@ -2112,6 +2119,12 @@ class TestTimelineStepPage:
 
 
 class TestFactCheckPage:
+    def test_verdict_stands_out_and_explanation_is_body_text(self) -> None:
+        p = fact_check_page("f1", "Claim text", "False", explanation="Why.")
+        texts = [c for c in p.layers[-1].children[0].children if isinstance(c, TextElement)]
+        assert texts[2].class_ == "ast-title ast-verdict"
+        assert texts[3].class_ == "ast-body"
+
     def test_uses_card_wrapper(self) -> None:
         p = fact_check_page("f1", "Claim text", "False")
         wrapper = p.layers[-1].children[0]
@@ -2138,9 +2151,9 @@ class TestKeyTakeawaysPage:
         bullet_texts = [
             c.text
             for c in wrapper.children
-            if isinstance(c, TextElement) and c.class_ == "ast-body"
+            if isinstance(c, TextElement) and c.class_ == "ast-body ast-list-item"
         ]
-        assert bullet_texts == ["\u2022 First", "\u2022 Second"]
+        assert bullet_texts == ["First", "Second"]
 
 
 class TestProcessStepPage:
