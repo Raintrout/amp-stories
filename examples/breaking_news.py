@@ -40,21 +40,21 @@ FONTS = "https://fonts.googleapis.com/css2?family=Merriweather:wght@700;900&disp
 THEME = SIGNAL_THEME
 
 story = Story(
-    title="City Shutdown: What Happened Overnight",
-    description="A substation fire darkened downtown. What failed, what's back and what's next.",
+    title="Downtown Blackout: What Happened Overnight",
+    description="A substation fire cut power downtown. What failed, what's back and what's next.",
     publisher="Signal Desk",
     publisher_logo_src=f"{ART}/logo.png",
     poster_portrait_src=f"{ART}/poster.jpg",
     poster_landscape_src=f"{ART}/poster-landscape.jpg",
-    canonical_url="https://example.com/stories/city-shutdown",
+    canonical_url="https://example.com/stories/downtown-blackout",
     supports_landscape=True,
     font_links=[FONTS],
     custom_css=THEME.generate_css(),
     pages=[
         title_page(
             "cover",
-            "City Shutdown",
-            subtitle="What happened overnight",
+            "Downtown\nBlackout",
+            subtitle="What happened overnight, and what's next",
             eyebrow="LIVE BRIEFING",
             background_src=f"{ART}/city.svg",
             theme=THEME,
@@ -63,35 +63,37 @@ story = Story(
         hero_video_page(
             "hero-video",
             f"{ART}/loop.mp4",
-            "Morning commuters face a second day of disruption",
-            eyebrow="AT FIRST LIGHT",
-            subtitle="Transit, schools and city offices opened late.",
+            "A second morning of delays",
+            eyebrow="THIS MORNING",
+            subtitle="Trains, schools and city offices opened late.",
             poster=f"{ART}/loop-poster.jpg",
             theme=THEME,
         ),
         timeline_step_page(
             "timeline-1",
             "5:42 AM",
-            "A substation fire knocked out power downtown",
-            body="Crews isolated the grid within 18 minutes to stop the outage spreading.",
+            "A substation fire cut power downtown",
+            body="Crews isolated the damage within 18 minutes, before it could spread.",
             background_src=f"{ART}/substation.svg",
             theme=THEME,
         ),
         fact_check_page(
             "fact-check",
-            "Claim: the whole city lost power.",
+            "“The whole city lost power.”",
             "False",
-            explanation="The outage was confined to the central business district.",
+            explanation=(
+                "Only the central business district went dark. The rest of the city kept power."
+            ),
             background_src=f"{ART}/map.svg",
             theme=THEME,
         ),
         key_takeaways_page(
             "takeaways",
-            "What matters now",
+            "What to know now",
             [
-                "Subway service is partly restored.",
-                "Schools in the affected zone open two hours late.",
-                "Hospital and water backup systems stayed online.",
+                "Subway service is partly back",
+                "Downtown schools open two hours late",
+                "Hospitals ran on backup power all night",
             ],
             background_src=f"{ART}/transit.svg",
             theme=THEME,
@@ -99,21 +101,21 @@ story = Story(
         ),
         card_overlay_page(
             "context",
-            "Why recovery is taking longer",
+            "Why repairs are taking longer",
             eyebrow="INSIDE THE FIX",
             body=(
-                "Engineers are replacing the switching gear rather than resetting it, which "
-                "lowers the risk of a second failure at the afternoon peak."
+                "Crews are replacing the damaged switchgear instead of resetting it, "
+                "so it won't fail again at rush hour."
             ),
             background_src=f"{ART}/switchgear.svg",
             theme=THEME,
         ),
         cta_page(
             "finale",
-            "Follow the live blog",
-            body="Routes, reopening times and official advice, updated through the day.",
-            cta_text="Open live updates",
-            cta_url="https://example.com/live/city-shutdown",
+            "Follow live updates",
+            body="Train service, reopening times and official advice, all day.",
+            cta_text="Open the live blog",
+            cta_url="https://example.com/live/downtown-blackout",
             background_src=f"{ART}/city.svg",
             theme=THEME,
         ),
