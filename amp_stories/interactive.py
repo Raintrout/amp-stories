@@ -25,6 +25,7 @@ from amp_stories._html import HtmlNode
 from amp_stories._validation import (
     ValidationError,
     _user_stacklevel,
+    validate_hex_color,
     validate_html_id,
     validate_literal,
 )
@@ -88,6 +89,13 @@ def _check_shared(component: _Shared, cls_name: str) -> None:
         )
     if component.chip_style is not None:
         validate_literal(component.chip_style, f"{cls_name}.chip_style", ChipStyle)
+    if component.accent_color is not None:
+        validate_hex_color(component.accent_color, f"{cls_name}.accent_color")
+
+
+def _accent_style(color: str | None) -> str | None:
+    # AMP tints selected options, bars and the slider with this CSS variable.
+    return f"--interactive-accent-color:{color}" if color else None
 
 
 def _shared_attrs(component: _Shared) -> dict[str, str | bool | None]:
@@ -97,6 +105,7 @@ def _shared_attrs(component: _Shared) -> dict[str, str | bool | None]:
         "prompt-text": component.prompt_text,
         "theme": component.theme,
         "chip-style": component.chip_style,
+        "style": _accent_style(component.accent_color),
     }
 
 
@@ -114,6 +123,8 @@ class InteractiveBinaryPoll:
         endpoint: Absolute ``https://`` URL that stores answer counts (required by AMP).
         chip_style: Option chip look — ``'shadow'`` (AMP's default), ``'flat'`` or
             ``'transparent'``.
+        accent_color: ``#RRGGBB`` colour for selected options, result bars and the
+            slider (sets AMP's ``--interactive-accent-color``).
     """
 
     option_1_text: str
@@ -124,6 +135,7 @@ class InteractiveBinaryPoll:
     backend: str | None = None
     endpoint: str | None = None
     chip_style: ChipStyle | None = None
+    accent_color: str | None = None
 
     def __post_init__(self) -> None:
         if not self.option_1_text.strip():
@@ -161,6 +173,8 @@ class InteractivePoll:
         endpoint: Absolute ``https://`` URL that stores answer counts (required by AMP).
         chip_style: Option chip look — ``'shadow'`` (AMP's default), ``'flat'`` or
             ``'transparent'``.
+        accent_color: ``#RRGGBB`` colour for selected options, result bars and the
+            slider (sets AMP's ``--interactive-accent-color``).
     """
 
     options: list[InteractiveOption] = field(default_factory=list)
@@ -170,6 +184,7 @@ class InteractivePoll:
     backend: str | None = None
     endpoint: str | None = None
     chip_style: ChipStyle | None = None
+    accent_color: str | None = None
 
     def __post_init__(self) -> None:
         _validate_poll_options(self.options, "InteractivePoll")
@@ -198,6 +213,8 @@ class InteractiveQuiz:
         endpoint: Absolute ``https://`` URL that stores answer counts (required by AMP).
         chip_style: Option chip look — ``'shadow'`` (AMP's default), ``'flat'`` or
             ``'transparent'``.
+        accent_color: ``#RRGGBB`` colour for selected options, result bars and the
+            slider (sets AMP's ``--interactive-accent-color``).
     """
 
     options: list[InteractiveOption] = field(default_factory=list)
@@ -207,6 +224,7 @@ class InteractiveQuiz:
     backend: str | None = None
     endpoint: str | None = None
     chip_style: ChipStyle | None = None
+    accent_color: str | None = None
 
     def __post_init__(self) -> None:
         _validate_poll_options(self.options, "InteractiveQuiz")
@@ -247,6 +265,8 @@ class InteractiveSlider:
         emoji: The emoji on the slider handle (rendered as ``option-1-text``).
         chip_style: Option chip look — ``'shadow'`` (AMP's default), ``'flat'`` or
             ``'transparent'``.
+        accent_color: ``#RRGGBB`` colour for selected options, result bars and the
+            slider (sets AMP's ``--interactive-accent-color``).
     """
 
     emoji_start: str | None = None
@@ -258,6 +278,7 @@ class InteractiveSlider:
     endpoint: str | None = None
     emoji: str | None = None
     chip_style: ChipStyle | None = None
+    accent_color: str | None = None
 
     def __post_init__(self) -> None:
         if self.emoji_start is not None or self.emoji_end is not None:
@@ -290,6 +311,8 @@ class InteractiveResults:
         theme: Visual theme — ``'dark'`` or ``'light'``.
         chip_style: Option chip look — ``'flat'`` or ``'transparent'`` (AMP doesn't
             allow ``'shadow'`` on results).
+        accent_color: ``#RRGGBB`` colour for the card's accents (sets AMP's
+            ``--interactive-accent-color``).
     """
 
     options: list[InteractiveOption] = field(default_factory=list)
@@ -297,11 +320,14 @@ class InteractiveResults:
     prompt_text: str | None = None
     theme: InteractiveTheme | None = None
     chip_style: ResultsChipStyle | None = None
+    accent_color: str | None = None
 
     def __post_init__(self) -> None:
         _validate_poll_options(self.options, "InteractiveResults")
         if self.chip_style is not None:
             validate_literal(self.chip_style, "InteractiveResults.chip_style", ResultsChipStyle)
+        if self.accent_color is not None:
+            validate_hex_color(self.accent_color, "InteractiveResults.accent_color")
         if any(opt.confetti is not None for opt in self.options):
             raise ValidationError(
                 "InteractiveResults options can't have confetti: AMP only allows it on "
@@ -314,6 +340,7 @@ class InteractiveResults:
             "prompt-text": self.prompt_text,
             "theme": self.theme,
             "chip-style": self.chip_style,
+            "style": _accent_style(self.accent_color),
         }
         for i, opt in enumerate(self.options, start=1):
             attrs[f"option-{i}-results-category"] = opt.text
