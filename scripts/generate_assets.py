@@ -1044,6 +1044,7 @@ def market_desk(w: float = W, h: float = H) -> str:
         + blur("b20", 20)
     )
     body = [rect(0, 0, w, h, "url(#wall)")]
+    wall = len(body)
     fx, fy, fw = 0.08 * w, 0.1 * h, 0.24 * w
     body.append(rect(fx, fy, fw, fw * 1.3, "#d9a441", ' rx="3"'))
     body.append(rect(fx + 8, fy + 8, fw - 16, fw * 1.3 - 16, "#efe5d2"))
@@ -1112,6 +1113,8 @@ def market_desk(w: float = W, h: float = H) -> str:
     body.append(
         f'<circle cx="{n(lx - 2)}" cy="{n(ly + 8)}" r="16" fill="#fff4d6" opacity="0.7" filter="url(#b6)"/>'
     )
+    # Lift the scene so the desk sits above the title block, not behind it
+    body[wall:] = [f'<g transform="translate(0,{n(-0.07 * h)})">', *body[wall:], "</g>"]
     return svg(w, h, "".join(body), defs)
 
 

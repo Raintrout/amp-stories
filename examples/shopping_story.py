@@ -38,8 +38,8 @@ ART = "../assets/shopping_story"  # relative to the output file
 THEME = MARKET_THEME
 
 story = Story(
-    title="Desk Setup Picks",
-    description="Five desk upgrades that actually change the workday, from monitor to lamp.",
+    title="Better Desk, Better Day",
+    description="Three desk upgrades worth the money: a monitor, a keyboard and a good lamp.",
     publisher="Market Edit",
     publisher_logo_src=f"{ART}/logo.png",
     poster_portrait_src=f"{ART}/poster.jpg",
@@ -50,27 +50,24 @@ story = Story(
     pages=[
         title_page(
             "cover",
-            "Desk Setup Picks",
-            subtitle="Five upgrades that actually change the workday",
-            eyebrow="EDITOR'S SHORTLIST",
+            "Better Desk,\nBetter Day",
+            subtitle="Three upgrades worth the money",
+            eyebrow="EDITOR'S PICKS",
             background_src=f"{ART}/desk.svg",
             theme=THEME,
         ),
         card_overlay_page(
             "framework",
-            "Build around one hero piece, not five small ones",
-            eyebrow="BUYING RULE",
-            body=(
-                "Start with the thing you look at all day. Accessories should support the "
-                "setup, not compete with it."
-            ),
+            "Start with one\nhero piece",
+            eyebrow="THE RULE",
+            body="Upgrade what you look at all day first. Everything else should support it.",
             background_src=f"{ART}/flatlay.svg",
             theme=THEME,
             layout=CARD_OVERLAY_LAYOUT,
         ),
         product_page(
             "product-1",
-            "27-inch 4K Monitor",
+            "27-inch 4K monitor",
             brand="NORTH STUDIO",
             price="$449",
             was_price="$599",
@@ -80,19 +77,20 @@ story = Story(
         comparison_page(
             "compare",
             "$449",
-            "Pro 4K panel",
+            "Sharper 4K panel",
             "$329",
             "Budget 1440p",
             eyebrow="WHICH MONITOR?",
             versus="VS",
             background_src=f"{ART}/compare.svg",
             theme=THEME,
+            layout=CARD_OVERLAY_LAYOUT,
         ),
         deal_page(
             "deal-1",
-            "Mechanical Keyboard Bundle",
+            "Keyboard bundle",
             badge="LIMITED DROP",
-            description="Aluminium board, tactile switches and a matching desk mat in one kit.",
+            description="Aluminum keyboard, tactile switches and a matching desk mat.",
             was_price="$249",
             price="$179",
             background_src=f"{ART}/keyboard.svg",
@@ -100,11 +98,11 @@ story = Story(
         ),
         key_takeaways_page(
             "takeaways",
-            "What to prioritise",
+            "What to buy first",
             [
-                "Buy the monitor first.",
-                "Use the same keyboard and mouse at every desk.",
-                "Add warm task lighting for late evenings.",
+                "The monitor, then accessories",
+                "One keyboard for every desk",
+                "A warm lamp for late nights",
             ],
             background_src=f"{ART}/night.svg",
             theme=THEME,
@@ -112,9 +110,9 @@ story = Story(
         ),
         cta_page(
             "finale",
-            "See the full shopping guide",
-            body="Detailed picks, other budgets and every accessory shown in this story.",
-            cta_text="Open buying guide",
+            "Read the full guide",
+            body="Every pick, more budgets and the accessories shown here.",
+            cta_text="Open the guide",
             cta_url="https://example.com/guides/desk-setup",
             background_src=f"{ART}/desk.svg",
             theme=THEME,

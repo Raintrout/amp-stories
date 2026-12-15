@@ -47,7 +47,7 @@ class TestThemeDefaults:
     def test_default_font_sizes(self) -> None:
         assert SUMMIT_THEME.h1_size == "2.8rem"
         assert SUMMIT_THEME.h2_size == "2rem"
-        assert SUMMIT_THEME.body_size == "1.6rem"
+        assert SUMMIT_THEME.body_size == "1.25rem"
         assert SUMMIT_THEME.small_size == "1.1rem"
 
     def test_default_animation_values(self) -> None:
@@ -712,3 +712,55 @@ class TestContrast:
     def test_text_on_media_gets_a_shadow_but_not_on_panels(self) -> None:
         css = SUMMIT_THEME.generate_css()
         assert "text-shadow:0 1px 2px" in css and ".ast-panel *{text-shadow:none}" in css
+
+
+class TestReadability:
+    CSS = SUMMIT_THEME.generate_css()
+
+    def _rule(self, selector_part: str) -> str:
+        """The declarations of the first rule whose selector list contains *selector_part*."""
+        for selectors, body in re.findall(r"([^{}]+)\{([^{}]*)\}", self.CSS):
+            if selector_part in selectors.split(","):
+                return body
+        raise AssertionError(f"no rule for {selector_part}")
+
+    HEADINGS = [
+        ".ast-title",
+        ".ast-subtitle",
+        ".ast-heading",
+        ".ast-chapter-title",
+        ".ast-chart-title",
+    ]
+
+    @pytest.mark.parametrize("cls", HEADINGS)
+    def test_headings_balance_their_lines(self, cls: str) -> None:
+        assert cls in re.search(r"([^{}]+)\{text-wrap:balance\}", self.CSS).group(1).split(",")
+
+    def test_body_text_avoids_orphans(self) -> None:
+        assert ".ast-body" in re.search(r"([^{}]+)\{text-wrap:pretty\}", self.CSS).group(1)
+
+    def test_newlines_in_text_break_lines(self) -> None:
+        selectors = re.search(r"([^{}]+)\{white-space:pre-line\}", self.CSS).group(1).split(",")
+        assert {".ast-title", ".ast-heading", ".ast-body", ".ast-eyebrow"} <= set(selectors)
+
+    def test_section_heading_is_bold(self) -> None:
+        assert "font-weight:700" in self._rule(".ast-heading")
+
+    def test_list_items_get_an_accent_bullet(self) -> None:
+        assert f"background:{SUMMIT_THEME.accent_color}" in self._rule(".ast-list-item::before")
+        assert "padding-left:" in self._rule(".ast-body.ast-list-item")
+
+    def test_panel_text_is_spaced(self) -> None:
+        assert "margin-top:.7rem" in self._rule(".ast-panel .ast-title+.ast-body")
+        assert "margin-top:.5rem" in self._rule(".ast-panel .ast-body+.ast-body")
+
+    def test_verdict_uses_accent(self) -> None:
+        assert f"color:{SUMMIT_THEME.accent_color}" in self._rule(".ast-verdict")
+
+    def test_labels_are_bold(self) -> None:
+        assert "font-weight:700" in self._rule(".ast-chapter-number")
+        assert "font-weight:700" in self._rule(".ast-stat-label")
+
+    @pytest.mark.parametrize("theme", [SIGNAL_THEME, SUMMIT_THEME, MARKET_THEME, FEATURE_THEME])
+    def test_builtin_body_size_leaves_room_for_hierarchy(self, theme: Theme) -> None:
+        assert theme.body_size == "1.25rem"

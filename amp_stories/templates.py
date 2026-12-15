@@ -725,7 +725,7 @@ def text_page(
         theme: Visual theme.  Defaults to :data:`SUMMIT_THEME`.
     """
     text_children: list[TextElement] = [
-        _text("h2", heading, class_="ast-subtitle", role="heading", theme=theme, motion=motion),
+        _text("h2", heading, class_="ast-heading", role="heading", theme=theme, motion=motion),
         _text("p", body, class_="ast-body", role="body", theme=theme, motion=motion, delay=True),
     ]
 
@@ -763,14 +763,14 @@ def listicle_page(
         raise ValidationError("listicle_page: items must not be empty.")
 
     text_children: list[TextElement] = [
-        _text("h2", title, class_="ast-subtitle", role="heading", theme=theme, motion=motion),
+        _text("h2", title, class_="ast-heading", role="heading", theme=theme, motion=motion),
     ]
     for item in items:
         text_children.append(
             _text(
                 "p",
-                f"\u2022 {item}",
-                class_="ast-body",
+                item,
+                class_="ast-body ast-list-item",
                 role="body",
                 theme=theme,
                 motion=motion,
@@ -1041,7 +1041,7 @@ def itinerary_page(
                 _text(
                     "p",
                     detail,
-                    class_="ast-body",
+                    class_="ast-body ast-list-item",
                     role="body",
                     theme=theme,
                     motion=motion,
@@ -1164,7 +1164,7 @@ def product_page(
         _text(
             "h2",
             product_name,
-            class_="ast-subtitle",
+            class_="ast-heading",
             role="heading",
             theme=theme,
             motion=motion,
@@ -1350,7 +1350,7 @@ def fact_check_page(
         _text(
             "h1",
             verdict,
-            class_="ast-title",
+            class_="ast-title ast-verdict",
             role="heading",
             theme=theme,
             motion=motion,
@@ -1362,7 +1362,7 @@ def fact_check_page(
             _text(
                 "p",
                 explanation,
-                class_="ast-attribution",
+                class_="ast-body",
                 role="body",
                 theme=theme,
                 motion=motion,
@@ -1389,14 +1389,14 @@ def key_takeaways_page(
     if not takeaways:
         raise ValidationError("key_takeaways_page: takeaways must not be empty.")
     text_children: list[TextElement] = [
-        _text("h2", title, class_="ast-subtitle", role="heading", theme=theme, motion=motion),
+        _text("h2", title, class_="ast-heading", role="heading", theme=theme, motion=motion),
     ]
     for takeaway in takeaways:
         text_children.append(
             _text(
                 "p",
-                f"\u2022 {takeaway}",
-                class_="ast-body",
+                takeaway,
+                class_="ast-body ast-list-item",
                 role="body",
                 theme=theme,
                 motion=motion,

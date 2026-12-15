@@ -155,10 +155,22 @@ Critical text should stay in a conservative central vertical band and avoid the 
 
 ### Copy limits
 
-- Headline: 3 to 8 words preferred.
-- Supporting deck/body: 12 to 28 words preferred.
-- Maximum body copy on any single page: about 40 to 70 words.
-- Bullets/details: 2 to 5 lines only.
+Story text is read on a phone in a few seconds. A 360 px screen fits about 22
+characters per line of body text, so these limits are tighter than they look.
+
+- Headline: 2 to 6 words, and no more than three lines on a phone.
+- Subtitle or deck: 4 to 10 words.
+- Body text: 8 to 20 words; about 30 words is the most any one page should carry.
+- Bullets/details: 2 to 4 items of 3 to 6 words each. Write fragments, not sentences.
+- Keep each page's text consistent with the rest of the story: a fact check that
+  says "only downtown went dark" can't follow a cover headlined "City Shutdown".
+
+### Line breaks
+
+Headings balance their lines automatically (`text-wrap: balance`), so a
+headline doesn't end on a single orphaned word. For a deliberate break, such as
+splitting a two-word cover title, put `\n` in the string:
+`title_page("cover", "Downtown\nBlackout", ...)`.
 
 ## Motion System
 

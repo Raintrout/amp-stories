@@ -129,7 +129,7 @@ Pass `theme.generate_css()` to `Story.custom_css` so the `.ast-*` class styles l
 
 `SUMMIT_THEME`, from `examples/ca_backpacking.py`:
 
-![Four pages in SUMMIT_THEME: a title page, an itinerary day, a big stat and a bar chart](https://raw.githubusercontent.com/Raintrout/amp-stories/main/docs/images/ca_backpacking.webp)
+![Four pages in SUMMIT_THEME: a title page, a route with a bullet list, a big stat and a bar chart](https://raw.githubusercontent.com/Raintrout/amp-stories/main/docs/images/ca_backpacking.webp)
 
 `SIGNAL_THEME`, from `examples/breaking_news.py`:
 
@@ -194,6 +194,20 @@ bottom, plus a soft text shadow, so text stays readable over bright photos.
 
 All factory functions accept a `theme` keyword argument (default: `SUMMIT_THEME`) and an optional `auto_advance_after` CSS duration.
 Many also accept `layout` and `motion` overrides so you can keep a consistent site-wide system while still changing page composition intentionally.
+
+### Line breaks and copy length
+
+Headings balance their lines, so they don't end on one orphaned word, and body
+text avoids orphans too. For a deliberate break, put `\n` in any template text:
+
+```python
+title_page("cover", "Better Desk,\nBetter Day", subtitle="Three upgrades worth the money")
+```
+
+Keep copy short: headlines of 2 to 6 words, body text under about 20 words, and
+list items of a few words each. Lists (`key_takeaways_page`, `listicle_page`,
+`itinerary_page` details) get accent-coloured bullets with hanging indents. See
+[WEB_STORY_STYLE_GUIDE.md](WEB_STORY_STYLE_GUIDE.md#copy-limits) for more.
 
 ### Layout and motion presets
 
