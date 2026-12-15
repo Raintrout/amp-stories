@@ -1,15 +1,19 @@
-"""Commerce/recommendation Web Story using the new style-system defaults.
+"""Commerce/recommendation Web Story: the MARKET stack.
 
-This example focuses on the recommended commerce stack:
+Shows:
 
-- `MARKET_THEME`
+- `MARKET_THEME` (system sans-serif, so no web fonts to load)
 - `CARD_OVERLAY_LAYOUT`
-- newer page types like `card_overlay_page` plus polished product/deal flows
+- commerce pages: `product_page`, `comparison_page`, `deal_page` and
+  `key_takeaways_page`
+
+The artwork in examples/assets/ is drawn by scripts/generate_assets.py.
 
 Run with:
     uv run python examples/shopping_story.py
 
-Output: examples/output/shopping_story.html
+Output: examples/output/shopping_story.html (open it through a local web
+server, e.g. ``python -m http.server -d examples``; AMP won't run from file://)
 """
 
 from __future__ import annotations
@@ -30,111 +34,95 @@ from amp_stories import (
 )
 
 OUTPUT = pathlib.Path(__file__).parent / "output" / "shopping_story.html"
-
-PUBLISHER = "Market Edit"
-LOGO = "https://placehold.co/96x96/171717/d9a441?text=ME"
-CANONICAL = "https://example.com/stories/desk-setup-picks"
-
-
-def unsplash(photo_id: str, *, w: int = 900, h: int = 1600) -> str:
-    return (
-        f"https://images.unsplash.com/{photo_id}"
-        f"?w={w}&h={h}&fit=crop&crop=entropy&auto=format&q=80"
-    )
-
-
-POSTER = unsplash("photo-1518455027359-f3f8164ba6bd")
-POSTER_LANDSCAPE = unsplash("photo-1518455027359-f3f8164ba6bd", w=1600, h=900)
-IMG_DESK = unsplash("photo-1518455027359-f3f8164ba6bd")
-IMG_MONITOR = unsplash("photo-1496171367470-9ed9a91ea931")
-IMG_KEYBOARD = unsplash("photo-1517336714739-489689fd1ca8")
-IMG_SETUP = unsplash("photo-1498050108023-c5249f4df085")
-IMG_NOTES = unsplash("photo-1516321318423-f06f85e504b3")
+ART = "../assets/shopping_story"  # relative to the output file
+THEME = MARKET_THEME
 
 story = Story(
     title="Desk Setup Picks",
-    publisher=PUBLISHER,
-    publisher_logo_src=LOGO,
-    poster_portrait_src=POSTER,
-    poster_landscape_src=POSTER_LANDSCAPE,
-    canonical_url=CANONICAL,
+    description="Five desk upgrades that actually change the workday, from monitor to lamp.",
+    publisher="Market Edit",
+    publisher_logo_src=f"{ART}/logo.png",
+    poster_portrait_src=f"{ART}/poster.jpg",
+    poster_landscape_src=f"{ART}/poster-landscape.jpg",
+    canonical_url="https://example.com/stories/desk-setup-picks",
     supports_landscape=True,
-    custom_css=MARKET_THEME.generate_css(),
+    custom_css=THEME.generate_css(),
     pages=[
         title_page(
             "cover",
             "Desk Setup Picks",
             subtitle="Five upgrades that actually change the workday",
             eyebrow="EDITOR'S SHORTLIST",
-            background_src=IMG_DESK,
-            theme=MARKET_THEME,
+            background_src=f"{ART}/desk.svg",
+            theme=THEME,
         ),
         card_overlay_page(
             "framework",
-            "Build around one hero object, not five small ones",
+            "Build around one hero piece, not five small ones",
             eyebrow="BUYING RULE",
             body=(
-                "The strongest commerce pages make one product feel inevitable. Supporting accessories should "
-                "clarify the setup, not compete with it."
+                "Start with the thing you look at all day. Accessories should support the "
+                "setup, not compete with it."
             ),
-            background_src=IMG_SETUP,
-            theme=MARKET_THEME,
+            background_src=f"{ART}/flatlay.svg",
+            theme=THEME,
             layout=CARD_OVERLAY_LAYOUT,
         ),
         product_page(
             "product-1",
             "27-inch 4K Monitor",
-            brand="North Studio",
+            brand="NORTH STUDIO",
             price="$449",
             was_price="$599",
-            image_src=IMG_MONITOR,
-            theme=MARKET_THEME,
+            image_src=f"{ART}/monitor.svg",
+            theme=THEME,
         ),
         comparison_page(
             "compare",
             "$449",
-            "Color-accurate panel",
+            "Pro 4K panel",
             "$329",
-            "Budget 1440p option",
+            "Budget 1440p",
             eyebrow="WHICH MONITOR?",
             versus="VS",
-            background_src=IMG_DESK,
-            theme=MARKET_THEME,
+            background_src=f"{ART}/compare.svg",
+            theme=THEME,
         ),
         deal_page(
             "deal-1",
             "Mechanical Keyboard Bundle",
             badge="LIMITED DROP",
-            description="Aluminum board, tactile switches, and matching desk mat in one kit.",
+            description="Aluminium board, tactile switches and a matching desk mat in one kit.",
             was_price="$249",
             price="$179",
-            background_src=IMG_KEYBOARD,
-            theme=MARKET_THEME,
+            background_src=f"{ART}/keyboard.svg",
+            theme=THEME,
         ),
         key_takeaways_page(
             "takeaways",
-            "What to prioritize",
+            "What to prioritise",
             [
                 "Buy the monitor first.",
-                "Keep input devices consistent across laptop and desktop.",
-                "Use warm task lighting to reduce contrast fatigue at night.",
+                "Use the same keyboard and mouse at every desk.",
+                "Add warm task lighting for late evenings.",
             ],
-            background_src=IMG_NOTES,
-            theme=MARKET_THEME,
+            background_src=f"{ART}/night.svg",
+            theme=THEME,
             layout=CARD_OVERLAY_LAYOUT,
         ),
         cta_page(
             "finale",
             "See the full shopping guide",
-            body="Detailed picks, alternate budgets, and the exact accessories shown in this story.",
+            body="Detailed picks, other budgets and every accessory shown in this story.",
             cta_text="Open buying guide",
             cta_url="https://example.com/guides/desk-setup",
-            background_src=IMG_DESK,
-            theme=MARKET_THEME,
+            background_src=f"{ART}/desk.svg",
+            theme=THEME,
         ),
     ],
 )
 
-OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-story.save(str(OUTPUT))
-print(f"Saved -> {OUTPUT}")
+if __name__ == "__main__":
+    OUTPUT.parent.mkdir(parents=True, exist_ok=True)
+    story.save(str(OUTPUT))
+    print(f"Saved -> {OUTPUT}")
