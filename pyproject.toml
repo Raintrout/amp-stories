@@ -39,7 +39,10 @@ ignore = ["ANN401"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "--tb=short"
+addopts = "--tb=short -m 'not network'"
+markers = [
+    "network: needs Node and network access (the AMP validator); run with -m network",
+]
 
 [tool.ty.environment]
 python-version = "3.12"

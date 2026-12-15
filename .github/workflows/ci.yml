@@ -12,5 +12,7 @@ jobs:
       - uses: astral-sh/setup-uv@v4
       - run: uv sync
       - run: uv run pytest --cov=amp_stories --cov-fail-under=100
+      - name: AMP validator (official amphtml-validator via npx)
+        run: uv run pytest -m network
       - run: uv run ruff check amp_stories/ tests/
       - run: uv run ty check amp_stories/
