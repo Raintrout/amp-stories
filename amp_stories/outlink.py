@@ -67,7 +67,6 @@ class PageOutlink:
         attrs: dict[str, str | bool | None] = {
             "layout": "nodisplay",
             "theme": self.theme,
-            "cta-text": self.cta_text if self.cta_text != "Swipe up" else None,
             "cta-accent-color": self.cta_accent_color,
             "cta-accent-element": self.cta_accent_element,
             "cta-image": self.cta_image,

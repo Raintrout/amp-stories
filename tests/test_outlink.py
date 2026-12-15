@@ -35,6 +35,11 @@ class TestPageOutlink:
         anchor = ol.to_node().children[0]
         assert anchor.children[0] == "Learn More"  # type: ignore[index]
 
+    def test_label_is_link_text_not_attribute(self) -> None:
+        # AMP takes the label from the <a>; a cta-text attribute fails validation.
+        ol = PageOutlink(href="https://example.com", cta_text="Learn More")
+        assert "cta-text" not in ol.to_node().attrs
+
     def test_light_theme_default(self) -> None:
         ol = PageOutlink(href="https://example.com")
         assert ol.to_node().attrs["theme"] == "light"

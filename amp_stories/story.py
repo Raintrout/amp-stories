@@ -53,8 +53,6 @@ _AMP_CDN = "https://cdn.ampproject.org"
 _EXTENSION_SCRIPTS: dict[str, tuple[str, str]] = {
     "amp-story": ("1.0", "custom-element"),
     "amp-story-bookend": ("0.1", "custom-element"),
-    "amp-story-page-outlink": ("0.1", "custom-element"),
-    "amp-story-page-attachment": ("0.1", "custom-element"),
     "amp-story-auto-ads": ("0.1", "custom-element"),
     "amp-story-interactive": ("0.1", "custom-element"),
     "amp-video": ("0.1", "custom-element"),
@@ -320,7 +318,6 @@ class Story:
         """Walk the page tree and return the list of AMP extension names needed."""
         scripts: list[str] = ["amp-story"]
 
-        from amp_stories.attachment import PageAttachment  # noqa: PLC0415
         from amp_stories.auto_ads import AutoAds  # noqa: PLC0415
         from amp_stories.bookend import Bookend  # noqa: PLC0415
         from amp_stories.consent import AmpConsent  # noqa: PLC0415
@@ -339,7 +336,6 @@ class Story:
             InteractiveResults,
             InteractiveSlider,
         )
-        from amp_stories.outlink import PageOutlink  # noqa: PLC0415
         from amp_stories.shopping import ShoppingAttachment, StoryShopping  # noqa: PLC0415
 
         _interactive_types = (
@@ -362,14 +358,9 @@ class Story:
         if self.consent is not None and isinstance(self.consent, AmpConsent):
             scripts.append("amp-consent")
 
+        # <amp-story-page-outlink> and <amp-story-page-attachment> ship inside
+        # amp-story itself: loading a separate script for them is invalid AMP.
         for page in self.pages:
-            if isinstance(page.outlink, PageOutlink) and "amp-story-page-outlink" not in scripts:
-                scripts.append("amp-story-page-outlink")
-            if (
-                isinstance(page.attachment, PageAttachment)
-                and "amp-story-page-attachment" not in scripts
-            ):
-                scripts.append("amp-story-page-attachment")
             if (
                 isinstance(page.shopping_attachment, ShoppingAttachment)
                 and "amp-story-shopping" not in scripts

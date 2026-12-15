@@ -239,7 +239,8 @@ class TestScriptInjection:
         story = _make_story(bookend=Bookend())
         assert "amp-story-bookend-0.1.js" in story.render()
 
-    def test_outlink_script_injected(self) -> None:
+    def test_outlink_needs_no_extra_script(self) -> None:
+        # Part of amp-story-1.0; a separate script tag fails AMP validation.
         from amp_stories.outlink import PageOutlink
         page = Page(
             "p",
@@ -247,9 +248,10 @@ class TestScriptInjection:
             outlink=PageOutlink(href="https://example.com"),
         )
         story = _make_story(pages=[page])
-        assert "amp-story-page-outlink-0.1.js" in story.render()
+        assert "amp-story-page-outlink-" not in story.render()
 
-    def test_attachment_script_injected(self) -> None:
+    def test_attachment_needs_no_extra_script(self) -> None:
+        # Part of amp-story-1.0; a separate script tag fails AMP validation.
         from amp_stories.attachment import AttachmentLink, PageAttachment
         page = Page(
             "p",
@@ -257,7 +259,7 @@ class TestScriptInjection:
             attachment=PageAttachment(links=[AttachmentLink("Read", "https://ex.com")]),
         )
         story = _make_story(pages=[page])
-        assert "amp-story-page-attachment-0.1.js" in story.render()
+        assert "amp-story-page-attachment-" not in story.render()
 
 
 class TestStoryRepr:
