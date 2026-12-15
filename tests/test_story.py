@@ -708,3 +708,58 @@ class TestStorySave:
         output = tmp_path / "story.html"
         minimal_story.save(output)
         assert output.read_text(encoding="utf-8") == minimal_story.render()
+
+
+class TestShareMeta:
+    def _meta(self, story: Story) -> dict[str, str]:
+        import re
+
+        html = story.render()
+        return dict(re.findall(r'<meta (?:name|property)="([^"]+)" content="([^"]*)"', html))
+
+    def test_title_and_type_always_present(self) -> None:
+        meta = self._meta(_make_story())
+        assert meta["og:title"] == "Test Story"
+        assert meta["og:type"] == "article"
+        assert meta["twitter:title"] == "Test Story"
+
+    def test_absolute_canonical_gets_url_image_and_large_card(self) -> None:
+        meta = self._meta(_make_story())
+        assert meta["og:url"] == "https://example.com/story.html"
+        assert meta["og:image"] == "https://example.com/poster.jpg"
+        assert meta["twitter:image"] == "https://example.com/poster.jpg"
+        assert meta["twitter:card"] == "summary_large_image"
+
+    def test_relative_poster_resolved_against_canonical(self) -> None:
+        meta = self._meta(_make_story(poster_portrait_src="img/poster.jpg"))
+        assert meta["og:image"] == "https://example.com/img/poster.jpg"
+
+    def test_share_image_overrides_poster(self) -> None:
+        meta = self._meta(_make_story(share_image_src="https://cdn.example.com/card.jpg"))
+        assert meta["og:image"] == "https://cdn.example.com/card.jpg"
+
+    def test_relative_canonical_skips_url_and_image(self) -> None:
+        meta = self._meta(_make_story(canonical_url="story.html"))
+        assert "og:url" not in meta and "og:image" not in meta
+        assert "twitter:image" not in meta
+        assert meta["twitter:card"] == "summary"
+
+    def test_description(self) -> None:
+        meta = self._meta(_make_story(description="A short summary"))
+        assert meta["description"] == "A short summary"
+        assert meta["og:description"] == "A short summary"
+        assert meta["twitter:description"] == "A short summary"
+
+    def test_no_description_by_default(self) -> None:
+        meta = self._meta(_make_story())
+        assert "description" not in meta and "og:description" not in meta
+
+    def test_values_are_escaped(self) -> None:
+        html = _make_story(title='Rock & "Roll"', description="<b>x</b>").render()
+        assert 'content="Rock &amp; &quot;Roll&quot;"' in html
+        assert "<b>x</b>" not in html
+
+    def test_serde_round_trip(self) -> None:
+        story = _make_story(description="d", share_image_src="s.jpg")
+        again = Story.from_dict(story.to_dict())
+        assert again.description == "d" and again.share_image_src == "s.jpg"

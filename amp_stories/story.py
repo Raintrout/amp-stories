@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
+from urllib.parse import urljoin, urlparse
 
 from amp_stories._html import HtmlNode, NodeChild, RawHtmlNode
 from amp_stories._validation import (
@@ -113,6 +114,13 @@ class Story:
         entity: Creator/platform name.
         entity_logo_src: Creator/platform logo URL.
         entity_url: Creator/platform URL.
+        description: One or two sentences about the story, used for search
+            results and link previews (``<meta name="description">``,
+            ``og:description``, ``twitter:description``).
+        share_image_src: Image for link previews. Defaults to
+            *poster_portrait_src*. Resolved against *canonical_url*; preview
+            images and ``og:url`` are only emitted when *canonical_url* is
+            absolute, since link scrapers ignore relative URLs.
     """
 
     title: str
@@ -140,6 +148,8 @@ class Story:
     entity: str | None = None
     entity_logo_src: str | None = None
     entity_url: str | None = None
+    description: str | None = None
+    share_image_src: str | None = None
 
     def __post_init__(self) -> None:
         validate_nonempty(self.title, "Story.title")
@@ -434,6 +444,7 @@ class Story:
                 ],
             ),
             HtmlNode("title", {}, children=[self.title]),
+            *self._share_meta_nodes(),
         ]
 
         if self.custom_css:
@@ -456,6 +467,27 @@ class Story:
             )
 
         return HtmlNode("head", {}, children=children)
+
+    def _share_meta_nodes(self) -> list[HtmlNode]:
+        """Description, Open Graph and Twitter card tags for search and link previews."""
+        tags: list[tuple[str, str, str]] = []
+        if self.description:
+            tags.append(("name", "description", self.description))
+        tags += [("property", "og:type", "article"), ("property", "og:title", self.title)]
+        if self.description:
+            tags.append(("property", "og:description", self.description))
+        card = "summary"
+        if urlparse(self.canonical_url).scheme in ("http", "https"):
+            image = urljoin(self.canonical_url, self.share_image_src or self.poster_portrait_src)
+            tags += [("property", "og:url", self.canonical_url), ("property", "og:image", image)]
+            tags.append(("name", "twitter:image", image))
+            card = "summary_large_image"
+        tags += [("name", "twitter:card", card), ("name", "twitter:title", self.title)]
+        if self.description:
+            tags.append(("name", "twitter:description", self.description))
+        return [
+            HtmlNode("meta", {kind: key, "content": value}, void=True) for kind, key, value in tags
+        ]
 
     def _build_body(self) -> HtmlNode:
         story_attrs: dict[str, str | bool | None] = {
