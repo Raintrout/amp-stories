@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+import re
+import warnings
+from dataclasses import fields
+
 import pytest
 
 from amp_stories._serde import _deserialize, _serialize
-from amp_stories._validation import ValidationError
+from amp_stories._validation import AmpStoriesWarning, ValidationError
 from amp_stories.themes import (
     FEATURE_THEME,
     MARKET_THEME,
@@ -14,6 +18,7 @@ from amp_stories.themes import (
     Theme,
     _hex_to_rgb,
     _scale_css_size,
+    contrast_ratio,
 )
 
 DEFAULT_THEME = SUMMIT_THEME
@@ -247,13 +252,22 @@ class TestThemeInternalHelpers:
         theme = Theme(heading_font="'Merriweather', serif")
         assert theme._heading_font_css() == "'Merriweather', serif"
 
-    def test_overlay_rgba_format(self) -> None:
-        theme = Theme(overlay_opacity=0.75)
-        assert theme._overlay_rgba() == "rgba(0,0,0,0.75)"
+    def test_overlay_is_a_scrim_darker_at_the_edges(self) -> None:
+        theme = Theme(overlay_opacity=0.5)
+        assert theme._overlay_css() == (
+            "linear-gradient(rgba(0,0,0,0.75) 0%,rgba(0,0,0,0.5) 30%,"
+            "rgba(0,0,0,0.5) 55%,rgba(0,0,0,0.85) 100%)"
+        )
 
-    def test_overlay_rgba_zero(self) -> None:
+    def test_overlay_edges_are_capped(self) -> None:
+        theme = Theme(overlay_opacity=0.8)
+        assert "rgba(0,0,0,0.92) 0%" in theme._overlay_css()
+        assert "rgba(0,0,0,0.92) 100%" in theme._overlay_css()
+
+    def test_overlay_zero_still_darkens_the_edges(self) -> None:
         theme = Theme(overlay_opacity=0.0)
-        assert theme._overlay_rgba() == "rgba(0,0,0,0.0)"
+        assert "rgba(0,0,0,0.0) 30%" in theme._overlay_css()
+        assert "rgba(0,0,0,0.25) 0%" in theme._overlay_css()
 
     def test_panel_rgba_uses_panel_color(self) -> None:
         theme = Theme(panel_color="#112233", panel_opacity=0.7)
@@ -446,8 +460,9 @@ class TestNewCssClasses:
     def test_ast_chart_track_present(self) -> None:
         assert ".ast-chart-track" in SLATE_THEME.generate_css()
 
-    def test_ast_chart_track_rgba_background(self) -> None:
-        assert "rgba(0,0,0,.12)" in SLATE_THEME.generate_css()
+    def test_ast_chart_track_uses_faint_text_colour(self) -> None:
+        theme = Theme(text_color="#f5f5f5")
+        assert "background:rgba(245,245,245,.16)" in theme.generate_css()
 
     def test_ast_chart_bar_present(self) -> None:
         assert ".ast-chart-bar" in SLATE_THEME.generate_css()
@@ -652,8 +667,48 @@ class TestStyleGuideThemes:
         assert SUMMIT_THEME.landscape_font_scale == 0.8
 
     def test_market_theme_overlay_opacity(self) -> None:
-        assert MARKET_THEME.overlay_opacity == 0.38
+        assert MARKET_THEME.overlay_opacity == 0.5
 
     def test_feature_theme_heading_font(self) -> None:
         assert FEATURE_THEME.heading_font is not None
         assert "Cormorant Garamond" in FEATURE_THEME.heading_font
+
+
+class TestContrast:
+    def test_contrast_ratio_extremes(self) -> None:
+        assert contrast_ratio("#ffffff", "#000000") == pytest.approx(21.0)
+        assert contrast_ratio("#777777", "#777777") == pytest.approx(1.0)
+        assert contrast_ratio("#000000", "#ffffff") == contrast_ratio("#ffffff", "#000000")
+
+    def test_contrast_ratio_rejects_bad_colours(self) -> None:
+        with pytest.raises(ValidationError):
+            contrast_ratio("white", "#000000")
+
+    @pytest.mark.parametrize("theme", [SIGNAL_THEME, SUMMIT_THEME, MARKET_THEME, FEATURE_THEME])
+    def test_built_in_themes_pass_without_warnings(self, theme: Theme) -> None:
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", AmpStoriesWarning)
+            Theme(**{f.name: getattr(theme, f.name) for f in fields(Theme)})
+
+    def test_low_contrast_text_warns(self) -> None:
+        with pytest.warns(AmpStoriesWarning, match=r"Theme.text_color on Theme.bg_color .* 4.5:1"):
+            Theme(bg_color="#777777", text_color="#888888")
+
+    def test_low_contrast_accent_uses_large_text_threshold(self) -> None:
+        with pytest.warns(AmpStoriesWarning, match=r"Theme.accent_color on Theme.bg_color .* 3:1"):
+            Theme(bg_color="#16213e", accent_color="#203050")
+
+    @pytest.mark.parametrize("theme", [SIGNAL_THEME, SUMMIT_THEME, MARKET_THEME, FEATURE_THEME])
+    def test_badge_text_is_readable_on_the_accent(self, theme: Theme) -> None:
+        css = theme.generate_css()
+        badge = re.search(r"\.ast-badge\{[^}]*color:(#[0-9a-f]{6});", css)
+        assert badge is not None
+        assert contrast_ratio(badge.group(1), theme.accent_color) >= 4.5
+
+    def test_badge_is_sized_to_its_text(self) -> None:
+        css = SUMMIT_THEME.generate_css()
+        assert "justify-self:start" in css and "width:max-content" in css
+
+    def test_text_on_media_gets_a_shadow_but_not_on_panels(self) -> None:
+        css = SUMMIT_THEME.generate_css()
+        assert "text-shadow:0 1px 2px" in css and ".ast-panel *{text-shadow:none}" in css

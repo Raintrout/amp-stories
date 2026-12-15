@@ -24,6 +24,7 @@ from amp_stories._validation import (
     ValidationError,
     validate_css_size,
     validate_hex_color,
+    warn_low_contrast,
 )
 
 if TYPE_CHECKING:
@@ -52,6 +53,35 @@ def _hex_to_rgb(hex_color: str) -> tuple[int, int, int]:
         int(hex_color[3:5], 16),
         int(hex_color[5:7], 16),
     )
+
+
+def _luminance(hex_color: str) -> float:
+    def channel(c: int) -> float:
+        x = c / 255
+        return x / 12.92 if x <= 0.03928 else ((x + 0.055) / 1.055) ** 2.4
+
+    r, g, b = (channel(c) for c in _hex_to_rgb(hex_color))
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def contrast_ratio(a: str, b: str) -> float:
+    """WCAG contrast ratio between two ``#RRGGBB`` colours, from 1.0 to 21.0.
+
+    WCAG AA asks for at least 4.5 for body text and 3.0 for large text::
+
+        >>> round(contrast_ratio("#ffffff", "#000000"), 1)
+        21.0
+    """
+    validate_hex_color(a, "contrast_ratio colour")
+    validate_hex_color(b, "contrast_ratio colour")
+    hi, lo = sorted((_luminance(a), _luminance(b)), reverse=True)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+def _readable_on(bg: str) -> str:
+    """White or near-black, whichever reads better on *bg*."""
+    white, ink = "#ffffff", "#111111"
+    return white if contrast_ratio(white, bg) >= contrast_ratio(ink, bg) else ink
 
 
 @dataclass
@@ -146,6 +176,21 @@ class Theme:
                 "Theme.landscape_font_scale must be between 0.1 and 2.0. "
                 f"Got: {self.landscape_font_scale}"
             )
+        self._check_contrast()
+
+    def _check_contrast(self) -> None:
+        """Warn about colour pairs that fail WCAG AA (4.5:1 text, 3:1 large accent text)."""
+        pairs = [
+            ("text_color", "bg_color", 4.5),
+            ("muted_color", "bg_color", 4.5),
+            ("text_color", "panel_color", 4.5),
+            ("muted_color", "panel_color", 4.5),
+            ("accent_color", "bg_color", 3.0),
+        ]
+        for fg, bg, minimum in pairs:
+            ratio = contrast_ratio(getattr(self, fg), getattr(self, bg))
+            if ratio < minimum:
+                warn_low_contrast(f"Theme.{fg} on Theme.{bg}", ratio, minimum)
 
     # ------------------------------------------------------------------
     # Internal helpers
@@ -154,9 +199,16 @@ class Theme:
     def _heading_font_css(self) -> str:
         return self.heading_font if self.heading_font is not None else self.font_family
 
-    def _overlay_rgba(self) -> str:
-        alpha = round(self.overlay_opacity, 3)
-        return f"rgba(0,0,0,{alpha})"
+    def _overlay_css(self) -> str:
+        """A scrim over background media: the theme's overlay in the middle of the
+        page, darker toward the top and bottom edges where text usually sits."""
+        mid = round(self.overlay_opacity, 3)
+        top = round(min(self.overlay_opacity + 0.25, 0.92), 3)
+        bottom = round(min(self.overlay_opacity + 0.35, 0.92), 3)
+        return (
+            f"linear-gradient(rgba(0,0,0,{top}) 0%,rgba(0,0,0,{mid}) 30%,"
+            f"rgba(0,0,0,{mid}) 55%,rgba(0,0,0,{bottom}) 100%)"
+        )
 
     def _panel_rgba(self, opacity: float | None = None) -> str:
         alpha = round(self.panel_opacity if opacity is None else opacity, 3)
@@ -192,7 +244,8 @@ class Theme:
         ac = self.accent_color
         mc = self.muted_color
         bg = self.bg_color
-        ov = self._overlay_rgba()
+        ov = self._overlay_css()
+        tr, tg, tb = _hex_to_rgb(tc)
         panel = self._panel_rgba()
         caption_panel = self._panel_rgba(self.caption_opacity)
         h1 = self.h1_size
@@ -214,7 +267,7 @@ class Theme:
             f".ast-overlay{{background:{ov}}}",
             # Eyebrow — small uppercase category label
             (
-                f".ast-eyebrow{{font-family:{bf};font-size:{sm};"
+                f".ast-eyebrow{{font-family:{bf};font-size:{sm};font-weight:700;"
                 f"color:{ac};letter-spacing:.12em;text-transform:uppercase;"
                 f"margin:0 0 .6rem;padding:0 {pad}}}"
             ),
@@ -277,12 +330,13 @@ class Theme:
                 f"font-weight:700;color:{tc};line-height:1.15;"
                 f"margin:0;padding:0 {pad}}}"
             ),
-            # News / e-commerce badge (BREAKING, SALE, etc.)
+            # News / e-commerce badge (BREAKING, SALE, etc.), sized to its text
             (
-                f".ast-badge{{font-family:{bf};font-size:{sm};color:#fff;"
+                f".ast-badge{{font-family:{bf};font-size:{sm};color:{_readable_on(ac)};"
                 f"background:{ac};display:inline-block;padding:.25rem .75rem;"
                 f"border-radius:2rem;letter-spacing:.08em;text-transform:uppercase;"
-                f"font-weight:700;margin:0 0 .6rem {pad}}}"
+                f"font-weight:700;margin:0 0 .6rem {pad};justify-self:start;"
+                f"align-self:flex-start;width:max-content;max-width:calc(100% - 2 * {pad})}}"
             ),
             # Strikethrough "was" price
             (
@@ -304,7 +358,10 @@ class Theme:
                 f"text-align:right;line-height:1.2}}"
             ),
             # Bar-chart track (background rail)
-            ".ast-chart-track{flex:1;min-width:0;height:2rem;background:rgba(0,0,0,.12);border-radius:.25rem;overflow:hidden}",
+            (
+                ".ast-chart-track{flex:1;min-width:0;height:2rem;"
+                f"background:rgba({tr},{tg},{tb},.16);border-radius:.25rem;overflow:hidden}}"
+            ),
             # Bar-chart filled bar
             f".ast-chart-bar{{height:100%;background:{ac};border-radius:.25rem;display:block;min-width:.25rem}}",
             # Bar-chart value label (right side)
@@ -355,6 +412,15 @@ class Theme:
                 ".ast-panel .ast-chart-title{padding:0;margin-left:0;margin-right:0}"
             ),
             ".ast-panel .ast-caption{background:none;padding:0}",
+            # Text set straight on media gets a soft shadow; text on panels doesn't need it
+            (
+                ".ast-eyebrow,.ast-title,.ast-subtitle,.ast-body,.ast-attribution,"
+                ".ast-stat-number,.ast-stat-label,.ast-chapter-number,.ast-chapter-title,"
+                ".ast-price-was,.ast-chart-title,.ast-chart-label,.ast-chart-value,"
+                ".ast-comparison-stat,.ast-comparison-label,.ast-quote-mark"
+                "{text-shadow:0 1px 2px rgba(0,0,0,.4),0 2px 18px rgba(0,0,0,.35)}"
+            ),
+            ".ast-panel *{text-shadow:none}",
             ".ast-panel .ast-badge{margin-left:0}",
         ]
 
@@ -437,7 +503,7 @@ MARKET_THEME: Theme = Theme(
     panel_color="#111111",
     font_family="'Helvetica Neue', Arial, sans-serif",
     heading_font="'Helvetica Neue', Arial, sans-serif",
-    overlay_opacity=0.38,
+    overlay_opacity=0.5,
 )
 
 #: Cohesive premium feature theme recommended by the style guide.

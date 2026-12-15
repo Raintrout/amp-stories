@@ -131,6 +131,14 @@ def validate_poll_interval(value: int, field: str) -> None:
         )
 
 
+def warn_low_contrast(what: str, ratio: float, minimum: float) -> None:
+    """Warn when two theme colours are hard to read against each other (WCAG)."""
+    warn(
+        f"{what} has a contrast ratio of {ratio:.1f}:1, below the {minimum:g}:1 that WCAG AA "
+        "asks for. Text in these colours may be hard to read."
+    )
+
+
 def warn_missing_alt(src: str) -> None:
     """Warn when an AmpImg has no alt text (accessibility issue)."""
     warn(
