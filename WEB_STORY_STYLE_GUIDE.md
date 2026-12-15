@@ -216,6 +216,8 @@ Best for news and explainers.
 - Accent: alert red or electric coral
 - Mood: urgent, trustworthy, clean
 
+![Signal pages from the breaking-news example](docs/images/breaking_news.webp)
+
 ### 2. `Summit`
 
 Best for travel, adventure, outdoors.
@@ -225,6 +227,8 @@ Best for travel, adventure, outdoors.
 - Accent: alpine teal or sunrise amber
 - Mood: expansive, cinematic, grounded
 
+![Summit pages from the backpacking example](docs/images/ca_backpacking.webp)
+
 ### 3. `Market`
 
 Best for commerce, shopping, recommendations.
@@ -233,6 +237,8 @@ Best for commerce, shopping, recommendations.
 - Text: near-white or deep graphite depending on media
 - Accent: saffron, lime-gold, or sharp cyan
 - Mood: modern, product-forward, conversion-aware
+
+![Market pages from the shopping example](docs/images/shopping_story.webp)
 
 ### 4. `Feature`
 

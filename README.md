@@ -2,6 +2,8 @@
 
 A lightweight, zero-dependency Python library for generating [AMP Stories](https://amp.dev/about/stories/) (Web Stories) HTML.
 
+![Pages from the example stories: a travel cover, a fact check, a product deal and a bar chart](https://raw.githubusercontent.com/Raintrout/amp-stories/main/docs/images/hero.webp)
+
 ## Features
 
 - **Constructor-based API** — compose stories with nested Python dataclasses
@@ -9,6 +11,8 @@ A lightweight, zero-dependency Python library for generating [AMP Stories](https
 - **Layout and motion presets** — reusable `LayoutPreset` and `MotionPreset` objects for consistent composition
 - **Theme system** — CSS generated from typed `Theme` objects; cohesive built-in families for editorial, travel, and commerce
 - **Strict validation** — `ValidationError` raised at construction time with clear messages
+- **Valid AMP, checked** — tests run the rendered examples through the official AMP validator
+- **Readable by default** — text scrims over photos, contrast warnings for custom themes, Open Graph and Twitter card tags
 - **Auto script injection** — required AMP extension scripts detected and injected automatically
 - **Full AMP Stories spec coverage** — pages, layers, animations, bookend, outlinks, attachments, interactive polls, live stories, `amp-list`
 - **Zero runtime dependencies** — stdlib only (`html`, `json`, `warnings`)
@@ -47,6 +51,7 @@ theme = SUMMIT_THEME
 
 story = Story(
     title="Mountain Biking in Moab",
+    description="Where to ride, when to go and what to bring.",  # search and link previews
     publisher="Trail Times",
     publisher_logo_src="https://example.com/logo.png",
     poster_portrait_src="https://example.com/poster.jpg",
@@ -122,6 +127,18 @@ Pass `theme.generate_css()` to `Story.custom_css` so the `.ast-*` class styles l
 | `MARKET_THEME` | Commerce/recommendation default — dark neutral base, gold accent, product-forward |
 | `FEATURE_THEME` | Premium feature/lifestyle default — richer editorial palette and display typography |
 
+`SUMMIT_THEME`, from `examples/ca_backpacking.py`:
+
+![Four pages in SUMMIT_THEME: a title page, an itinerary day, a big stat and a bar chart](https://raw.githubusercontent.com/Raintrout/amp-stories/main/docs/images/ca_backpacking.webp)
+
+`SIGNAL_THEME`, from `examples/breaking_news.py`:
+
+![Four pages in SIGNAL_THEME: a title page, a timeline step, a fact check and key takeaways](https://raw.githubusercontent.com/Raintrout/amp-stories/main/docs/images/breaking_news.webp)
+
+`MARKET_THEME`, from `examples/shopping_story.py`:
+
+![Four pages in MARKET_THEME: a title page, a product card, a deal and a text card](https://raw.githubusercontent.com/Raintrout/amp-stories/main/docs/images/shopping_story.webp)
+
 ### Theme guidance
 
 - Use `SIGNAL_THEME` for live coverage, explainers, and accountability reporting.
@@ -157,6 +174,21 @@ theme = Theme(
 story = Story(..., custom_css=theme.generate_css(),
               font_links=[url for url in [theme.get_google_fonts_url()] if url])
 ```
+
+A theme warns (`AmpStoriesWarning`) when its text, muted or accent colours fall
+below WCAG AA contrast against the background or the panel. Badge text is picked
+automatically: white or near-black, whichever reads better on the accent colour.
+Check your own pairs with `contrast_ratio`:
+
+```python
+from amp_stories import contrast_ratio
+
+contrast_ratio("#f5f5f4", "#171717")  # 16.4 (WCAG AA asks for 4.5 for text)
+```
+
+Pages with a background image get a gradient scrim, darker at the top and
+bottom, plus a soft text shadow, so text stays readable over bright photos.
+`overlay_opacity` sets how dark the scrim is.
 
 ## Page templates
 
@@ -369,6 +401,7 @@ Layer("vertical", children=[
         endpoint=ENDPOINT,
         prompt_text="Capital of Portugal?",
         chip_style="flat",        # "shadow" (default) | "flat" | "transparent"
+        accent_color="#ff5a5f",   # selected options, result bars and the slider
     ),
 ])
 InteractiveSlider(emoji="🔥", id="hype", endpoint=ENDPOINT)   # no emoji: a percentage slider
@@ -376,7 +409,23 @@ InteractiveResults([InteractiveOption("Explorer"), InteractiveOption("Homebody")
 ```
 
 Results cards accept `chip_style="flat"` or `"transparent"`. AMP doesn't allow
-`"shadow"` on them.
+`"shadow"` on them. Every interactive component takes `accent_color` (a
+`#RRGGBB` colour); pass your theme's accent to match the story.
+
+### Link previews
+
+`Story` writes Open Graph and Twitter card tags so shared links show a title,
+description and image. The image is `share_image_src` if set, else
+`poster_portrait_src`, resolved against `canonical_url`. Social sites need an
+absolute `https://` canonical URL to show the image.
+
+```python
+Story(
+    ...,
+    description="Where to ride, when to go and what to bring.",
+    share_image_src="https://example.com/moab-card.jpg",  # optional; defaults to the poster
+)
+```
 
 ### Live stories
 
@@ -406,6 +455,20 @@ The `examples/` directory contains runnable stories:
 uv run python examples/breaking_news.py   # → examples/output/breaking_news.html
 uv run python examples/ca_backpacking.py  # → examples/output/ca_backpacking.html
 uv run python examples/shopping_story.py  # → examples/output/shopping_story.html
+python -m http.server -d examples         # then open http://localhost:8000/output/
+```
+
+AMP stories don't run from `file://` URLs, so serve the folder as above.
+
+Every image, logo and video the examples use is drawn by
+`scripts/generate_assets.py` into `examples/assets/`, so the examples are free
+to copy. Screenshots of them are under [Themes](#themes). To redraw the artwork,
+or regenerate the screenshots in `docs/images/` (the screenshots need network
+access for the AMP runtime and Google Fonts):
+
+```bash
+uv run --with playwright python scripts/generate_assets.py
+uv run --with playwright python scripts/screenshots.py
 ```
 
 ## Development
@@ -414,6 +477,7 @@ uv run python examples/shopping_story.py  # → examples/output/shopping_story.h
 uv sync                                               # install dev dependencies
 uv run pytest                                         # run tests
 uv run pytest --cov=amp_stories --cov-fail-under=100  # with coverage
+uv run pytest -m network                              # official AMP validator (needs Node + network)
 uv run ruff check amp_stories/ tests/                 # lint
 uv run ruff check --fix amp_stories/ tests/           # lint + auto-fix
 uv run ty check amp_stories/                          # type check

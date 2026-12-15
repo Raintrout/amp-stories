@@ -204,10 +204,15 @@ def _text(
     )
 
 
+# AMP draws the page-outlink button over the bottom of the page; keep text clear of it.
+_OUTLINK_CLEARANCE = "padding-bottom:calc(clamp(1.2rem,8vw,3rem) + 4.5rem)"
+
+
 def _content_layer(
     children: Iterable[TextElement | DivElement],
     *,
     layout: LayoutPreset,
+    extra_style: str | None = None,
 ) -> Layer:
     layer_children = list(children)
     if layout.wrapper_class is not None or layout.wrapper_style is not None:
@@ -218,10 +223,11 @@ def _content_layer(
                 style=layout.wrapper_style,
             )
         ]
+    style = ";".join(s for s in (layout.layer_style, extra_style) if s) or None
     return Layer(
         layout.layer_template,  # type: ignore[arg-type]
         children=list(layer_children),  # type: ignore[arg-type]
-        style=layout.layer_style,
+        style=style,
     )
 
 
@@ -551,7 +557,7 @@ def cta_page(
         )
 
     layers = _background_layers(background_src, theme, motion=motion)
-    layers.append(_content_layer(text_children, layout=layout))
+    layers.append(_content_layer(text_children, layout=layout, extra_style=_OUTLINK_CLEARANCE))
 
     outlink = PageOutlink(
         href=cta_url,

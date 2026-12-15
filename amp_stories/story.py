@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
+from urllib.parse import urljoin, urlparse
 
 from amp_stories._html import HtmlNode, NodeChild, RawHtmlNode
 from amp_stories._validation import (
@@ -53,8 +54,6 @@ _AMP_CDN = "https://cdn.ampproject.org"
 _EXTENSION_SCRIPTS: dict[str, tuple[str, str]] = {
     "amp-story": ("1.0", "custom-element"),
     "amp-story-bookend": ("0.1", "custom-element"),
-    "amp-story-page-outlink": ("0.1", "custom-element"),
-    "amp-story-page-attachment": ("0.1", "custom-element"),
     "amp-story-auto-ads": ("0.1", "custom-element"),
     "amp-story-interactive": ("0.1", "custom-element"),
     "amp-video": ("0.1", "custom-element"),
@@ -115,6 +114,13 @@ class Story:
         entity: Creator/platform name.
         entity_logo_src: Creator/platform logo URL.
         entity_url: Creator/platform URL.
+        description: One or two sentences about the story, used for search
+            results and link previews (``<meta name="description">``,
+            ``og:description``, ``twitter:description``).
+        share_image_src: Image for link previews. Defaults to
+            *poster_portrait_src*. Resolved against *canonical_url*; preview
+            images and ``og:url`` are only emitted when *canonical_url* is
+            absolute, since link scrapers ignore relative URLs.
     """
 
     title: str
@@ -142,6 +148,8 @@ class Story:
     entity: str | None = None
     entity_logo_src: str | None = None
     entity_url: str | None = None
+    description: str | None = None
+    share_image_src: str | None = None
 
     def __post_init__(self) -> None:
         validate_nonempty(self.title, "Story.title")
@@ -320,7 +328,6 @@ class Story:
         """Walk the page tree and return the list of AMP extension names needed."""
         scripts: list[str] = ["amp-story"]
 
-        from amp_stories.attachment import PageAttachment  # noqa: PLC0415
         from amp_stories.auto_ads import AutoAds  # noqa: PLC0415
         from amp_stories.bookend import Bookend  # noqa: PLC0415
         from amp_stories.consent import AmpConsent  # noqa: PLC0415
@@ -339,7 +346,6 @@ class Story:
             InteractiveResults,
             InteractiveSlider,
         )
-        from amp_stories.outlink import PageOutlink  # noqa: PLC0415
         from amp_stories.shopping import ShoppingAttachment, StoryShopping  # noqa: PLC0415
 
         _interactive_types = (
@@ -362,14 +368,9 @@ class Story:
         if self.consent is not None and isinstance(self.consent, AmpConsent):
             scripts.append("amp-consent")
 
+        # <amp-story-page-outlink> and <amp-story-page-attachment> ship inside
+        # amp-story itself: loading a separate script for them is invalid AMP.
         for page in self.pages:
-            if isinstance(page.outlink, PageOutlink) and "amp-story-page-outlink" not in scripts:
-                scripts.append("amp-story-page-outlink")
-            if (
-                isinstance(page.attachment, PageAttachment)
-                and "amp-story-page-attachment" not in scripts
-            ):
-                scripts.append("amp-story-page-attachment")
             if (
                 isinstance(page.shopping_attachment, ShoppingAttachment)
                 and "amp-story-shopping" not in scripts
@@ -443,6 +444,7 @@ class Story:
                 ],
             ),
             HtmlNode("title", {}, children=[self.title]),
+            *self._share_meta_nodes(),
         ]
 
         if self.custom_css:
@@ -465,6 +467,27 @@ class Story:
             )
 
         return HtmlNode("head", {}, children=children)
+
+    def _share_meta_nodes(self) -> list[HtmlNode]:
+        """Description, Open Graph and Twitter card tags for search and link previews."""
+        tags: list[tuple[str, str, str]] = []
+        if self.description:
+            tags.append(("name", "description", self.description))
+        tags += [("property", "og:type", "article"), ("property", "og:title", self.title)]
+        if self.description:
+            tags.append(("property", "og:description", self.description))
+        card = "summary"
+        if urlparse(self.canonical_url).scheme in ("http", "https"):
+            image = urljoin(self.canonical_url, self.share_image_src or self.poster_portrait_src)
+            tags += [("property", "og:url", self.canonical_url), ("property", "og:image", image)]
+            tags.append(("name", "twitter:image", image))
+            card = "summary_large_image"
+        tags += [("name", "twitter:card", card), ("name", "twitter:title", self.title)]
+        if self.description:
+            tags.append(("name", "twitter:description", self.description))
+        return [
+            HtmlNode("meta", {kind: key, "content": value}, void=True) for kind, key, value in tags
+        ]
 
     def _build_body(self) -> HtmlNode:
         story_attrs: dict[str, str | bool | None] = {

@@ -99,7 +99,14 @@ from amp_stories.templates import (
     update_page,
     video_page,
 )
-from amp_stories.themes import FEATURE_THEME, MARKET_THEME, SIGNAL_THEME, SUMMIT_THEME, Theme
+from amp_stories.themes import (
+    FEATURE_THEME,
+    MARKET_THEME,
+    SIGNAL_THEME,
+    SUMMIT_THEME,
+    Theme,
+    contrast_ratio,
+)
 
 __all__ = [
     # ── AMP standard: document structure ──────────────────────────────────
@@ -186,6 +193,7 @@ __all__ = [
     "card_overlay_page",
     # ── Library helpers: theming ───────────────────────────────────────────
     "Theme",
+    "contrast_ratio",
     "SIGNAL_THEME",
     "SUMMIT_THEME",
     "MARKET_THEME",

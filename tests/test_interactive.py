@@ -257,3 +257,31 @@ class TestInteractiveResults:
         # AMP allows shadow on polls and quizzes, but not on results.
         with pytest.raises(ValidationError, match="InteractiveResults.chip_style"):
             InteractiveResults(_two(), chip_style="shadow")
+
+
+class TestAccentColor:
+    SHARED = [
+        lambda **kw: InteractiveBinaryPoll("Yes", "No", **REQ, **kw),
+        lambda **kw: InteractivePoll(options=_two(), **REQ, **kw),
+        lambda **kw: InteractiveQuiz(options=_two(correct=True), **REQ, **kw),
+        lambda **kw: InteractiveSlider(**REQ, **kw),
+        lambda **kw: InteractiveResults(_two(), **kw),
+    ]
+
+    @pytest.mark.parametrize("make", SHARED)
+    def test_sets_css_variable(self, make) -> None:  # noqa: ANN001
+        node = make(accent_color="#ff5a1f").to_node()
+        assert node.attrs["style"] == "--interactive-accent-color:#ff5a1f"
+
+    @pytest.mark.parametrize("make", SHARED)
+    def test_absent_by_default(self, make) -> None:  # noqa: ANN001
+        assert make().to_node().attrs.get("style") is None
+
+    @pytest.mark.parametrize("make", SHARED)
+    def test_bad_colour_raises(self, make) -> None:  # noqa: ANN001
+        with pytest.raises(ValidationError, match="accent_color"):
+            make(accent_color="orange")
+
+    def test_rendered_attribute(self) -> None:
+        html = InteractivePoll(options=_two(), accent_color="#123abc", **REQ).to_node().render()
+        assert 'style="--interactive-accent-color:#123abc"' in html

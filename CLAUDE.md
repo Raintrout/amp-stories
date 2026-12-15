@@ -2,22 +2,25 @@
 
 ## Project overview
 
-Python library for generating AMP Stories (Web Stories) HTML. Lives at `src/amp_stories/`. Zero runtime dependencies — stdlib only.
+Python library for generating AMP Stories (Web Stories) HTML. Lives at `amp_stories/`. Zero runtime dependencies — stdlib only.
 
 ## Commands
 
 ```bash
 uv run pytest                                       # run tests
 uv run pytest --cov=amp_stories --cov-fail-under=100  # with coverage
-uv run ruff check src/ tests/                       # lint
-uv run ruff check --fix src/ tests/                 # lint + auto-fix
-uv run ty check src/                                # type check
+uv run ruff check amp_stories/ tests/               # lint
+uv run ruff check --fix amp_stories/ tests/         # lint + auto-fix
+uv run ty check amp_stories/                        # type check
+uv run pytest -m network                            # official AMP validator (Node + network)
+uv run --with playwright python scripts/generate_assets.py  # redraw examples/assets
+uv run --with playwright python scripts/screenshots.py  # regenerate docs/images (network)
 ```
 
 ## Architecture
 
 ```
-src/amp_stories/
+amp_stories/
 ├── _html.py        # HtmlNode / RawHtmlNode — sole rendering primitives
 ├── _types.py       # Shared Literal type aliases
 ├── _validation.py  # ValidationError, AmpStoriesWarning, validators
@@ -28,6 +31,10 @@ src/amp_stories/
 ├── outlink.py      # PageOutlink → <amp-story-page-outlink>
 ├── attachment.py   # PageAttachment → <amp-story-page-attachment> (deprecated)
 ├── bookend.py      # Bookend, BookendComponent, BookendShareProvider
+├── interactive.py  # Polls, quizzes, sliders, results
+├── themes.py       # Theme dataclass and the SIGNAL/SUMMIT/MARKET/FEATURE families
+├── templates.py    # Page factories plus LayoutPreset / MotionPreset
+├── helpers.py      # heading(), paragraph(), layer shortcuts
 └── story.py        # Story — root document, render(), save()
 ```
 
@@ -47,12 +54,11 @@ src/amp_stories/
 ### Adding new AMP components
 
 1. Add a new element class in `elements.py` (or a new module for complex components).
-2. Add the component's AMP extension to `_EXTENSION_SCRIPTS` in `story.py`.
+2. Add the component's AMP extension to `_EXTENSION_SCRIPTS` in `story.py`, unless it ships inside `amp-story` (page outlinks and attachments do; a separate script for them is invalid).
 3. Add detection logic in `Story._collect_required_scripts()`.
 4. Export from `__init__.py`.
-5. Add tests in `tests/`.
+5. Add tests in `tests/`, and use it in `tests/test_amp_valid.py` so the AMP validator checks it.
 
 ## Deferred features
 
-- **Themes** — CSS theme system planned but not yet implemented.
-- **amp-twitter, amp-consent** — out of scope for initial implementation.
+- **amp-twitter** — out of scope for now.

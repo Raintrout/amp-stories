@@ -960,6 +960,16 @@ class TestCtaPage:
         assert p.outlink is not None
         assert p.outlink.cta_text == "Visit site"
 
+    def test_text_clears_the_outlink_button(self) -> None:
+        # AMP draws the outlink button over the page bottom; text must not run under it.
+        p = cta_page("cta", "Heading", body="Body", cta_url="https://example.com")
+        style = p.layers[-1].style or ""
+        assert style.endswith("padding-bottom:calc(clamp(1.2rem,8vw,3rem) + 4.5rem)")
+
+    def test_other_pages_keep_layout_padding(self) -> None:
+        layer = title_page("t", "Title").layers[-1]
+        assert layer.style == BOTTOM_STACK_LAYOUT.layer_style
+
     def test_outlink_uses_theme_accent_color(self) -> None:
         p = cta_page("cta", "Heading", cta_url="https://example.com")
         assert p.outlink is not None

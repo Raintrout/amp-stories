@@ -9,3 +9,6 @@ htmlcov/
 .pytest_cache/
 .ruff_cache/
 .ty_cache/
+
+# example stories built by examples/*.py
+examples/output/
